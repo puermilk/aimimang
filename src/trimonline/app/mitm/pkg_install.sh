@@ -74,6 +74,11 @@ fi
 
 fi
 
+# 飞牛应用中心网关：app.sock 指向 MITM 的 unix socket（/app/trimonline → trim_http_cgi）
+for d in /vol1/@appcenter/trimonline /var/apps/trimonline/target; do
+    [ -d "$d" ] && ln -sfn /var/run/trim_media.sock "$d/app.sock" 2>/dev/null || true
+done
+
 # 2) 写单元并启用
 bash "$DIR/setup_units.sh"
 systemctl enable trim-media-mitm.service >/dev/null 2>&1

@@ -6,17 +6,17 @@
 
 ## 最新版
 
-**`爱迷茫-2.0.2.fpk`**（2026-11-25 · 正式版）
+**`爱迷茫-2.0.6.fpk`**（2026-12-16 · 正式版）
 
 - 大小：59 MB（含 Playwright Python 驱动、Pillow 与 pillow.libs，浏览器用 NAS 自带 chromium）
-- SHA-256：`1821012118ad0724710f800de9fdbc05b1326a2b8e2ce43ead1deca627b5f5ff`
+- SHA-256：`0516b56ba139e81a173d71596c435d2155d160b48e7981b7517831ac95790985`
 
 下载后建议先校验：
 
 ```bash
-sha256sum -c 爱迷茫-2.0.2.fpk.sha256
+sha256sum -c 爱迷茫-2.0.6.fpk.sha256
 # 或者
-sha256sum 爱迷茫-2.0.2.fpk
+sha256sum 爱迷茫-2.0.6.fpk
 ```
 
 ## 全部版本
@@ -37,6 +37,7 @@ sha256sum 爱迷茫-2.0.2.fpk
 | `爱迷茫-2.0.0.fpk` | 59M | `9fc7f07543f90a67a8fd17ce597c2a4d8fcf8a28cc945948d38b41cc5f639765` |
 | `爱迷茫-2.0.1.fpk` | 59M | `e09555d35e9824dce25387383275c8253512af8eb42a27248aa80d4fd8fee7bf` |
 | `爱迷茫-2.0.2.fpk` | 59M | `1821012118ad0724710f800de9fdbc05b1326a2b8e2ce43ead1deca627b5f5ff` |
+| `爱迷茫-2.0.6.fpk` | 59M | `0516b56ba139e81a173d71596c435d2155d160b48e7981b7517831ac95790985` |
 
 完整的校验清单见 [`SHA256SUMS.txt`](SHA256SUMS.txt)，可一次性校验：
 
@@ -51,7 +52,7 @@ sha256sum -c SHA256SUMS.txt
 **方式二（首次安装）**：
 
 ```bash
-sudo appcenter-cli install-fpk /vol1/1000/MUSCI/爱迷茫-2.0.2.fpk
+sudo appcenter-cli install-fpk /path/to/爱迷茫-2.0.6.fpk
 ```
 
 > 部分 fnOS 版本的 `appcenter-cli` 升级时只暂存 FPK、不执行 upgrade 回调；
@@ -66,8 +67,9 @@ sudo appcenter-cli install-fpk /vol1/1000/MUSCI/爱迷茫-2.0.2.fpk
 
 每个版本的改动见仓库根目录的 `x.y.z-更新说明.md`：
 
+- [`2.0.6-更新说明.md`](../2.0.6-更新说明.md)（最新 · 正式版）
 - [`2.0.2-更新说明.md`](../2.0.2-更新说明.md)
-- [`2.0.1-更新说明.md`](../2.0.1-更新说明.md)（最新 · 正式版）
+- [`2.0.1-更新说明.md`](../2.0.1-更新说明.md)
 - [`2.0.0-更新说明.md`](../2.0.0-更新说明.md)
 - [`1.3.0-更新说明.md`](../1.3.0-更新说明.md)
 - [`1.2.9-更新说明.md`](../1.2.9-更新说明.md)

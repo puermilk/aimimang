@@ -504,288 +504,386 @@ def detect_lines(r):
 # ------------------------------------------------------------------ 前端页面 ---
 PAGE = r"""<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
 <title>爱迷茫 · 在线源设置</title>
 <style>
-:root{--bg:#0d1117;--card:#161b22;--line:#30363d;--fg:#e6edf3;--dim:#8b949e;
-      --acc:#58a6ff;--ok:#3fb950;--warn:#d29922;--bad:#f85149}
+:root{
+  color-scheme:light dark;
+  --bg:#F2F2F7; --surface:#FFFFFF; --surface-2:#F2F2F7; --surface-3:#E5E5EA;
+  --text:#1C1C1E; --text-2:#6C6C70;
+  --sep:rgba(60,60,67,.12); --sep-strong:rgba(60,60,67,.22);
+  --accent:#007AFF; --accent-soft:rgba(0,122,255,.14);
+  --ok:#248A3D; --warn:#B25000; --bad:#D70015;
+  --ok-bg:rgba(52,199,89,.14); --warn-bg:rgba(255,159,10,.16); --bad-bg:rgba(255,59,48,.12);
+  --radius:16px; --radius-sm:11px;
+  --shadow:0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.04);
+  --blur:saturate(180%) blur(20px);
+  /* original JS inline styles refer to these aliases */
+  --fg:var(--text); --dim:var(--text-2); --line:var(--sep); --acc:var(--accent);
+  --card:var(--surface);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0A0A0C; --surface:#16161A; --surface-2:#1F1F24; --surface-3:#2C2C31;
+    --text:#F5F5F7; --text-2:#A1A1A6;
+    --sep:rgba(255,255,255,.10); --sep-strong:rgba(255,255,255,.18);
+    --accent:#0A84FF; --accent-soft:rgba(10,132,255,.20);
+    --ok:#30D158; --warn:#FFD60A; --bad:#FF453A;
+    --ok-bg:rgba(48,209,88,.16); --warn-bg:rgba(255,214,10,.14); --bad-bg:rgba(255,69,58,.14);
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 10px 30px rgba(0,0,0,.25);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0A0A0C; --surface:#16161A; --surface-2:#1F1F24; --surface-3:#2C2C31;
+  --text:#F5F5F7; --text-2:#A1A1A6;
+  --sep:rgba(255,255,255,.10); --sep-strong:rgba(255,255,255,.18);
+  --accent:#0A84FF; --accent-soft:rgba(10,132,255,.20);
+  --ok:#30D158; --warn:#FFD60A; --bad:#FF453A;
+  --ok-bg:rgba(48,209,88,.16); --warn-bg:rgba(255,214,10,.14); --bad-bg:rgba(255,69,58,.14);
+  --shadow:0 1px 2px rgba(0,0,0,.3), 0 10px 30px rgba(0,0,0,.25);
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);
-     font:14px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
-.wrap{max-width:960px;margin:0 auto;padding:24px 16px 80px}
-h1{font-size:22px;margin:0 0 4px}
-h2{font-size:15px;margin:0 0 12px;color:var(--dim);font-weight:600}
-.sub{color:var(--dim);font-size:13px;margin-bottom:20px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;
-      padding:16px;margin-bottom:16px}
-.note{border-left:3px solid var(--warn);background:#1f1a0e;color:#e3d3a3;
-      font-size:12.5px;padding:10px 12px;border-radius:6px;margin-bottom:16px}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);
-      vertical-align:middle}
-th{color:var(--dim);font-weight:600;font-size:12px}
-tr:last-child td{border-bottom:none}
-input,select{background:#0d1117;border:1px solid var(--line);color:var(--fg);
-      border-radius:6px;padding:7px 9px;font-size:13px;width:100%}
-input:focus,select:focus{outline:none;border-color:var(--acc)}
-button{background:var(--acc);color:#04121f;border:0;border-radius:6px;
-      padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer}
-button.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
-button:disabled{opacity:.5;cursor:not-allowed}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.grid{display:grid;grid-template-columns:1.1fr 2.4fr 1.6fr .9fr .9fr auto;
-      gap:8px;align-items:center}
-.grid.js{grid-template-columns:1fr 2.4fr 1.2fr .8fr .9fr auto}
-.grid.head{color:var(--dim);font-size:12px;font-weight:600}
-.tag{display:inline-block;padding:1px 7px;border-radius:20px;font-size:11.5px;
-     border:1px solid var(--line)}
-.tag.ok{color:var(--ok);border-color:#1f6f36}
-.tag.warn{color:var(--warn);border-color:#6b5518}
-.tag.bad{color:var(--bad);border-color:#7d2620}
-.tag.dim{color:var(--dim)}
-.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;
-      word-break:break-all;color:var(--dim)}
-pre{background:#0d1117;border:1px solid var(--line);border-radius:8px;
-    padding:12px;white-space:pre-wrap;font-size:12.5px;margin:0}
-.sep{display:flex;align-items:center;gap:10px;color:var(--dim);font-size:12px;
-     margin:14px 0}
-.sep::before,.sep::after{content:"";flex:1;height:1px;background:var(--line)}
-#log{font-size:12.5px;color:var(--dim);white-space:pre-wrap;min-height:18px}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  font-variant-numeric:tabular-nums;
+}
+.wrap{max-width:960px;margin:0 auto;padding:18px 16px calc(108px + env(safe-area-inset-bottom));}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 16px;}
+.brand{display:flex;align-items:center;gap:12px;min-width:0;}
+.logo{width:44px;height:44px;border-radius:13px;flex:none;display:grid;place-items:center;color:#fff;
+  font-weight:700;font-size:20px;background:linear-gradient(145deg,#FF5C8A,#C2185B);
+  box-shadow:0 6px 18px rgba(194,24,91,.28);}
+h1{font-size:24px;line-height:1.15;letter-spacing:-.02em;margin:0;font-weight:700;}
+.sub,.hint{color:var(--text-2);font-size:12.5px;line-height:1.5;}
+.sub{margin:0 0 10px;}
+h2{font-size:16px;line-height:1.3;letter-spacing:-.01em;margin:0 0 12px;font-weight:650;}
+p{margin:0 0 10px;}
+.theme-btn{flex:none;background:transparent;border:1px solid var(--sep-strong);color:var(--text);
+  min-height:36px;padding:6px 13px;border-radius:999px;font-size:12.5px;font-weight:600;}
+.card{background:var(--surface);border:1px solid var(--sep);border-radius:var(--radius);
+  padding:18px;margin-bottom:14px;box-shadow:var(--shadow);}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap;}
+.card-head h2{margin:0;}
+.card>h2{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.pill{display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;font-size:11.5px;
+  font-weight:650;background:var(--accent-soft);color:var(--accent);}
+input,select{width:100%;min-height:42px;padding:9px 12px;border-radius:var(--radius-sm);
+  border:1px solid var(--sep-strong);background:var(--surface);color:var(--text);
+  font:inherit;font-size:16px;outline:none;
+  transition:border-color .15s,box-shadow .15s,background .15s;}
+@media (min-width:600px){input,select{font-size:14px;min-height:38px;padding:7px 11px;}}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+input::placeholder{color:var(--text-2);opacity:.65}
+input[type=checkbox]{width:20px;height:20px;min-height:0;padding:0;margin:0;flex:none;
+  accent-color:var(--accent);border-radius:6px;box-shadow:none;}
+input[type=checkbox]:focus-visible{box-shadow:0 0 0 3px var(--accent-soft);}
+button{appearance:none;border:0;border-radius:var(--radius-sm);min-height:42px;padding:9px 16px;
+  font:inherit;font-weight:600;font-size:14px;cursor:pointer;background:var(--accent);color:#fff;
+  transition:transform .12s ease,opacity .15s,background .15s;touch-action:manipulation;}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.45;cursor:default;transform:none;}
+button.ghost{background:transparent;color:var(--text);border:1px solid var(--sep-strong);}
+button.ghost:active{background:var(--surface-2);}
+button.sm{min-height:32px;padding:4px 10px;font-size:12.5px;border-radius:8px;}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:10px;}
+@media (max-width:560px){.grid-2{grid-template-columns:1fr;}}
+.field{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--text-2);min-width:0;}
+.field>span{font-weight:600;}
+.seg{display:inline-flex;background:var(--surface-2);border-radius:10px;padding:3px;gap:2px;}
+.seg button{background:transparent;color:var(--text-2);border:0;border-radius:8px;min-height:32px;padding:4px 14px;font-size:13px;font-weight:600;}
+.seg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.14);}
+.row-card{border:1px solid var(--sep);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--surface);display:flex;flex-direction:column;gap:8px;}
+.row-main{display:flex;gap:8px;align-items:center;}
+.row-side{display:flex;gap:6px;align-items:center;flex:none;}
+.row-sub{display:grid;grid-template-columns:1fr 126px;gap:8px;}
+@media (max-width:480px){.row-main{flex-wrap:wrap;}.row-side{margin-left:auto;}.row-sub{grid-template-columns:1fr;}}
+.empty{color:var(--text-2);font-size:13px;padding:10px 2px;}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;word-break:break-all;color:var(--text-2);}
+input.mono,select.mono{color:var(--text);}
+.tag{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:12px;
+  font-weight:600;border:1px solid transparent;white-space:nowrap;line-height:1.45;}
+.tag.ok{color:var(--ok);background:var(--ok-bg);}
+.tag.warn{color:var(--warn);background:var(--warn-bg);}
+.tag.bad{color:var(--bad);background:var(--bad-bg);}
+.tag.dim{color:var(--text-2);background:var(--surface-2);border-color:var(--sep);}
+.note{border:1px solid var(--sep);border-left:4px solid var(--warn);background:var(--warn-bg);
+  color:var(--text);border-radius:12px;padding:12px 14px;font-size:13px;margin-bottom:14px;line-height:1.6;}
+table{width:100%;border-collapse:collapse;font-size:12.5px;}
+th,td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--sep);vertical-align:top;}
+th{color:var(--text-2);font-weight:600;font-size:12px;}
+tr:last-child td{border-bottom:none;}
+#importOut,#testOut{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+#importOut table,#testOut table{min-width:560px;}
+#importOut .row,#testOut .row{min-width:0;}
+pre,.code{background:var(--surface-2);border:1px solid var(--sep);border-radius:10px;padding:12px;
+  font-size:12px;line-height:1.55;white-space:pre-wrap;word-break:break-all;overflow:auto;margin:8px 0 0;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
+.sep{display:flex;align-items:center;gap:10px;color:var(--text-2);font-size:12px;margin:14px 0;}
+.sep::before,.sep::after{content:"";flex:1;height:1px;background:var(--sep);}
+.log{min-height:18px;color:var(--text-2);font-size:12.5px;margin-top:10px;white-space:pre-wrap;}
+.out{margin-top:10px;}
+details.more{margin-top:10px;}
+details.more summary,details.more-card summary{cursor:pointer;color:var(--text-2);font-size:12.5px;font-weight:600;list-style:none;}
+details.more-card summary{color:var(--text);font-size:15px;}
+details summary::-webkit-details-marker{display:none;}
+details.more summary::before,details.more-card summary::before{content:"›";display:inline-block;margin-right:7px;transition:transform .15s;}
+details[open]>summary::before{transform:rotate(90deg);}
+details.more-card .code{margin-top:12px;}
+.disc{color:var(--text-2);font-size:12.5px;line-height:1.7;margin-top:12px;}
+.check-grid{display:flex;gap:10px 18px;flex-wrap:wrap;}
+.check-grid label{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--text);min-height:34px;}
+.vip-unlock{flex-wrap:nowrap;}
+.vip-unlock input{flex:1 1 200px;min-width:0;}
+@media (max-width:480px){.vip-unlock{flex-wrap:wrap;}.vip-unlock input{flex:1 1 100%;}}
+.vip-login-list .row{border-top:1px solid var(--sep);margin-top:8px;padding-top:10px;}
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.48);z-index:50;align-items:center;justify-content:center;padding:16px;
+  -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);}
+.modal{width:min(560px,100%);max-height:88vh;overflow:auto;margin:0;box-shadow:0 20px 60px rgba(0,0,0,.35);}
+.savebar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;align-items:center;
+  padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+  background:var(--surface);border-top:1px solid var(--sep);box-shadow:0 -8px 30px rgba(0,0,0,.10);
+  transform:translateY(115%);transition:transform .28s cubic-bezier(.2,.8,.2,1);}
+@supports (backdrop-filter: blur(1px)){
+  .savebar{background:color-mix(in srgb,var(--surface) 82%,transparent);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);}
+}
+.savebar.show{transform:translateY(0);}
+.savebar-inner{max-width:960px;margin:0 auto;display:flex;align-items:center;gap:10px;width:100%;}
+.dirty-dot{width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none;}
+.dirty-text{flex:1;font-size:13px;font-weight:600;}
+.toasts{position:fixed;left:0;right:0;bottom:calc(86px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;z-index:60;}
+.toast{background:var(--text);color:var(--bg);border-radius:999px;padding:8px 16px;font-size:13px;font-weight:600;
+  box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transform:translateY(8px);animation:toastIn .25s cubic-bezier(.2,.8,.2,1) forwards;}
+.toast.out{opacity:0;transform:translateY(8px);transition:opacity .2s ease,transform .2s ease;}
+@keyframes toastIn{to{opacity:1;transform:translateY(0)}}
+.foot{text-align:center;color:var(--text-2);font-size:12px;margin-top:18px;}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;transition-duration:.01ms !important;}
+  .savebar{transition:none;}
+}
 </style></head>
-<body><div class="wrap">
+<body>
+<div class="wrap">
 
-<h1>爱迷茫</h1>
-<div class="sub">飞牛影视在线源插件 · <b style="color:var(--ok)">2.0.3 正式版</b> · 源设置（<span class="mono" id="file">conf/sources.json</span>）<br>
-  VIP 源 在下方，需先输入暗号开启。</div>
-
-<div class="note"><b>声明</b>：本插件只是一个「播放器侧」的中转工具，不含任何影视内容，
-也不内置任何片源。你在下面填写的源地址、以及由此播放的内容，均由你自己提供并自负其责；
-请仅接入你有权访问的内容，并遵守当地法律法规与源站的服务条款。作者不对任何第三方源的
-合法性、可用性和内容负责。<br><br>
-<b>关于 VIP 源</b>：不提供账号、不共享会员、不破解 DRM；能看什么完全取决于你自己账号的会员权限，
-请先确认你已开通对应会员。会员内容请仅限个人观看，不要录制、传播或用于商业用途。
-如不同意，请不要使用本插件。</div>
-
-<div id="warn" style="display:none"></div>
-
-<div class="card" id="vipCard">
-  <h2>VIP 源（2.0）·暗号开启</h2>
-  <div class="sub" style="margin:-6px 0 10px;font-size:12.5px">
-    VIP 在线源接进来：搜索、点开、选集、播放与普通源一致。
-    <b>需要你自己的会员账号登录态</b>（未登录 / 非会员只能看免费内容或提示无权限）。
-    本功能默认关闭，输入暗号后才能开启。
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">迷</div>
+    <div>
+      <h1>爱迷茫</h1>
+      <div class="sub">飞牛影视在线源插件 · <span class="pill">2.0.6</span> · <span class="mono" id="file">conf/sources.json</span></div>
+    </div>
   </div>
+  <button class="theme-btn" id="themeBtn" type="button" aria-label="切换主题">跟随系统</button>
+</header>
+
+<div id="warn" class="note" style="display:none"></div>
+
+<section class="card" id="vipCard">
+  <div class="card-head">
+    <h2>VIP 源（2.0）· 暗号开启</h2>
+    <span class="tag dim" id="vipLockTag">未开启</span>
+  </div>
+  <p class="hint">VIP 在线源接进来：搜索、点开、选集、播放与普通源一致。<b>需要你自己的会员账号登录态</b>（未登录 / 非会员只能看免费内容或提示无权限）。本功能默认关闭，输入暗号后才能开启。</p>
   <div id="vipLockBox">
-    <div class="row">
-      <span style="color:var(--dim)">暗号</span>
-      <input id="vipCode" type="password" placeholder="输入暗号后开启 VIP 源"
-             style="width:220px" autocomplete="off">
-      <button id="btnVipUnlock">开启</button>
-      <button class="ghost" id="btnVipLock" style="display:none">关闭 VIP</button>
-      <span class="tag dim" id="vipLockTag">未开启</span>
+    <div class="row vip-unlock">
+      <input id="vipCode" type="password" placeholder="输入暗号后开启 VIP 源" autocomplete="off">
+      <button id="btnVipUnlock" type="button">开启</button>
+      <button class="ghost" id="btnVipLock" type="button" style="display:none">关闭 VIP</button>
     </div>
-    <div class="sub" style="margin:8px 0 0;font-size:12px">
-      暗号只在 NAS 本地校验，不会上传；打开后不会自动下载任何内容。
-    </div>
+    <p class="hint" style="margin:8px 0 0">暗号只在 NAS 本地校验，不会上传；打开后不会自动下载任何内容。</p>
   </div>
   <div id="vipPanel" style="display:none">
-    <div class="row" style="gap:18px">
-      <label style="display:flex;align-items:center;gap:6px;color:var(--fg)">
-        <input type="checkbox" id="vipIqiyi" style="width:auto"> 开启 AI
-      </label>
-      <label style="display:flex;align-items:center;gap:6px;color:var(--fg)">
-        <input type="checkbox" id="vipMigu" style="width:auto"> 开启 MI
-      </label>
-      <label style="display:flex;align-items:center;gap:6px;color:var(--fg)">
-        <input type="checkbox" id="vipMiguLive" style="width:auto"> 看直播电视
-      </label>
-      <label style="display:flex;align-items:center;gap:6px;color:var(--fg)">
-        <input type="checkbox" id="vipMgtv" style="width:auto"> 开启 MANG
-      </label>
-      <span class="tag dim" id="vipState">未开启</span>
+    <div class="check-grid">
+      <label><input type="checkbox" id="vipIqiyi"> 开启 AI</label>
+      <label><input type="checkbox" id="vipMigu"> 开启 MI</label>
+      <label><input type="checkbox" id="vipMiguLive"> 看直播电视</label>
+      <label><input type="checkbox" id="vipMgtv"> 开启 MANG</label>
     </div>
     <div class="row" style="margin-top:10px">
-      <button class="ghost" id="btnVipSave">保存 VIP 开关</button>
-      <span style="color:var(--dim);font-size:12px">
-        「看直播电视」仅在「开启 MI」时生效，提供 MI 电视直播频道。
-      </span>
+      <button class="ghost" id="btnVipSave" type="button">保存 VIP 开关</button>
+      <span class="tag dim" id="vipState">未开启</span>
     </div>
+    <p class="hint" style="margin-top:8px">「看直播电视」仅在「开启 MI」时生效，提供 MI 电视直播频道。</p>
     <div class="sep">会员登录（扫码 / 手机验证码）</div>
-    <div class="sub" style="margin:-4px 0 8px;font-size:12.5px">
-      点「扫码登录」用对应平台 App 扫码，或点「短信登录」输入手机号和平台发来的验证码。
-      插件不保存账号密码；登录态只保存在本机 <span class="mono">conf/*_state.json</span>，
-      不会上传、不会打进安装包。登录后由定时器每 6 小时自动保活。
-    </div>
+    <p class="hint">点「扫码登录」用对应平台 App 扫码，或点「短信登录」输入手机号和平台发来的验证码。插件不保存账号密码；登录态只保存在本机 <span class="mono">conf/*_state.json</span>，不会上传、也不会打进安装包。登录后由定时器每 6 小时自动保活。</p>
     <div id="vipLoginBox"></div>
-    <div id="vipMsg" class="sub" style="margin:8px 0 0;font-size:12px"></div>
+    <div id="vipMsg" class="hint" style="margin-top:8px"></div>
   </div>
-</div>
+</section>
 
-<div class="card">
+<section class="card">
   <h2>Chromium 浏览器（MI / MANG）</h2>
-  <div class="sub" style="margin:-6px 0 10px;font-size:12.5px">
-    MI / MANG 的扫码、短信登录和取 m3u8 需要 Chromium。
-    优先使用 NAS 自带的 <span class="mono">/usr/bin/chromium</span>；没有时可以点下面的按钮安装。
-    AI 源和 MI 直播不依赖 Chromium。
-  </div>
-  <div id="chromiumBox" class="sub">检测中…</div>
-</div>
+  <p class="hint">MI / MANG 的扫码、短信登录和取 m3u8 需要 Chromium。优先使用 NAS 自带的 <span class="mono">/usr/bin/chromium</span>；没有时可以点下面的按钮安装。AI 源和 MI 直播不依赖 Chromium。</p>
+  <div id="chromiumBox" class="hint">检测中…</div>
+</section>
 
-<div class="card">
-  <h2>导入 TVBox 配置地址</h2>
+<section class="card">
+  <div class="card-head">
+    <h2>导入 TVBox 配置地址</h2>
+    <span class="hint">.json / .txt / 伪装成图片的文本都认</span>
+  </div>
   <div class="row">
-    <input id="cfgurl" placeholder="粘贴一份 TVBox 订阅地址（.json / .txt / 伪装成 .jpg 的文本都行；常见的订阅格式都认）" style="flex:1">
-    <button class="ghost" id="btnImport">导入并筛选</button>
+    <input id="cfgurl" placeholder="粘贴一份 TVBox 订阅地址" autocomplete="off" style="flex:1 1 240px">
+    <button class="ghost" id="btnImport" type="button">导入并筛选</button>
   </div>
-  <div id="importOut" style="margin-top:10px"></div>
-</div>
+  <div id="importOut" class="out"></div>
+</section>
 
-<div class="card">
-  <h2>主用源（primary）· 按顺序查，命中即用</h2>
-  <div id="tblPrimary"></div>
-  <div class="sep">兜底源仅在主用全部落空时才查，可以慢</div>
-  <h2>兜底源（fallback）</h2>
-  <div id="tblFallback"></div>
-  <div class="row" style="margin-top:12px">
-    <button class="ghost" id="btnAddP">+ 加主用源</button>
-    <button class="ghost" id="btnAddF">+ 加兜底源</button>
+<section class="card">
+  <div class="card-head">
+    <h2>在线源</h2>
+    <div class="seg" id="tabs" role="tablist">
+      <button type="button" data-tab="primary" class="on">主用</button>
+      <button type="button" data-tab="fallback">兜底</button>
+      <button type="button" data-tab="js">JS</button>
+    </div>
   </div>
-</div>
+  <div id="panelPrimary" class="panel">
+    <p class="hint">按顺序查，命中即用</p>
+    <div id="tblPrimary"></div>
+    <div class="row" style="margin-top:4px"><button class="ghost" id="btnAddP" type="button">+ 加主用源</button></div>
+  </div>
+  <div id="panelFallback" class="panel" hidden>
+    <p class="hint">主用全部落空才查，可以慢</p>
+    <div id="tblFallback"></div>
+    <div class="row" style="margin-top:4px"><button class="ghost" id="btnAddF" type="button">+ 加兜底源</button></div>
+  </div>
+  <div id="panelJs" class="panel" hidden>
+    <p class="hint">TVBox 配置里 <b>type: 3</b> 的 drpy 规则；填规则地址（ext）即可，引擎已内置。</p>
+    <div id="tblJs"></div>
+    <div class="row" style="margin-top:4px">
+      <button class="ghost" id="btnAddJ" type="button">+ 加 JS 源</button>
+      <span class="tag dim" id="jsEngine">引擎检测中…</span>
+    </div>
+  </div>
+</section>
 
-<div class="card">
-  <h2>JS 源（drpy）· 插件自带引擎，直接跑站点规则</h2>
-  <div class="sub" style="margin:-6px 0 10px;font-size:12.5px">
-    就是 TVBox 配置里 <b>type: 3</b> 的那批站点。这里只填<b>规则文件地址</b>（配置里的
-    <span class="mono">ext</span>）—— drpy2 运行时已内置，不用再填 <span class="mono">api</span>。
-    支持 <span class="mono">http(s)</span> 网址、<span class="mono">**</span>base64、或直接粘贴规则文本。
-  </div>
-  <div id="tblJs"></div>
-  <div class="row" style="margin-top:12px">
-    <button class="ghost" id="btnAddJ">+ 加 JS 源</button>
-    <span class="tag dim" id="jsEngine">引擎检测中…</span>
-  </div>
-</div>
-
-<div class="card">
+<section class="card">
   <h2>查询方式与启用数量</h2>
-  <div class="sub" style="margin:-6px 0 10px;font-size:12.5px">
-    「主用优先」是旧行为：先查主用，主用有结果就不查兜底。
-    「全部同时」会把主用 + 兜底一起查，所有启用的源都参与搜索和换源；
-    源越多覆盖越广，但搜索也会更慢，按实际需要限制数量即可。
+  <div class="grid-2">
+    <label class="field"><span>查询方式</span>
+      <select id="srcMode">
+        <option value="priority">主用优先（旧行为）</option>
+        <option value="parallel">全部同时（推荐，所有启用的源一起查）</option>
+      </select>
+    </label>
+    <label class="field"><span>采集源最多启用（0=不限）</span>
+      <input id="srcLimit" type="number" inputmode="numeric" min="0" max="100" value="0">
+    </label>
+    <label class="field"><span>JS 源最多（0=不限，默认全部）</span>
+      <input id="jsLimit" type="number" inputmode="numeric" min="0" max="50" value="0">
+    </label>
   </div>
-  <div class="row">
-    <span style="color:var(--dim)">查询方式</span>
-    <select id="srcMode" style="width:250px">
-      <option value="priority">主用优先（旧行为）</option>
-      <option value="parallel">全部同时（推荐，所有启用的源一起查）</option>
-    </select>
-    <span style="color:var(--dim)">采集源最多启用</span>
-    <input id="srcLimit" type="number" min="0" max="100" value="0" style="width:80px">
-    <span style="color:var(--dim)">个（0=不限）</span>
-    <span style="color:var(--dim)">JS 源最多</span>
-    <input id="jsLimit" type="number" min="0" max="50" value="0" style="width:70px">
-    <span style="color:var(--dim)">个（0=不限，默认全部）</span>
-  </div>
-  <div class="sub" style="margin:8px 0 0;font-size:12px">
-    2.0 起搜索不再截断结果：单个源返回多少就展示多少；VIP 源不占采集源名额。
-  </div>
-  <div id="srcPolicyMsg" class="sub" style="margin:8px 0 0;font-size:12px"></div>
-</div>
+  <div id="srcPolicyMsg" class="hint"></div>
+  <p class="hint" style="margin-top:6px">「全部同时」会把主用 + 兜底一起查，所有启用的源都参与搜索和换源；源越多覆盖越广，搜索也会更慢。2.0 起搜索结果不再截断；VIP 源不占采集源名额。</p>
+</section>
 
-<div class="card">
-  <h2>在线源可见范围（按飞牛影视账号）</h2>
-  <div class="sub" style="margin:-6px 0 10px;font-size:12.5px">
-    只影响<b>在线源</b>：搜索结果、豆瓣伪库、在线影片的「继续播放」。
-    本地媒体库、本地播放记录、本地继续播放<b>不受影响</b>。
-    默认<b>仅管理员</b>可见；要分享给家人，改成「所有用户」或「指定用户」。
+<section class="card">
+  <div class="card-head">
+    <h2>在线源可见范围</h2>
+    <span class="tag dim" id="visTag">读取中…</span>
   </div>
-  <div class="row">
-    <span style="color:var(--dim)">谁可以看到在线源</span>
-    <select id="visMode" style="width:220px">
+  <p class="hint">只影响<b>在线源</b>：搜索结果、豆瓣伪库、在线影片的「继续播放」。本地媒体库、本地播放记录、本地继续播放<b>不受影响</b>。默认<b>仅管理员</b>可见。</p>
+  <label class="field"><span>谁可以看到在线源</span>
+    <select id="visMode">
       <option value="admin">仅管理员（默认）</option>
       <option value="all">所有用户</option>
       <option value="users">模式一 · 指定开放用户（全部源）</option>
       <option value="per_source">模式二 · 按源指定用户</option>
     </select>
-    <span class="tag dim" id="visTag">读取中…</span>
-  </div>
-  <div id="userBox" style="display:none;margin-top:14px;border-top:1px dashed var(--line);padding-top:12px">
+  </label>
+  <div id="userBox" style="display:none;margin-top:14px;border-top:1px solid var(--sep);padding-top:12px">
     <div style="font-weight:600;font-size:14px;margin-bottom:6px">模式一：指定开放用户（全部在线源）</div>
-    <div class="sub" style="font-size:12.5px;margin-bottom:10px">
-      勾选的用户能看到<b>全部在线源</b>；此模式下每个源单独指定的设置全部忽略。
-    </div>
+    <p class="hint">勾选的用户能看到<b>全部在线源</b>；此模式下每个源单独指定的设置全部忽略。</p>
     <div id="userList"></div>
     <div class="row" style="margin-top:12px">
-      <button id="btnVisSave">保存模式一（立即生效）</button>
-      <span id="visSaved" class="sub" style="font-size:12.5px"></span>
+      <button id="btnVisSave" type="button">保存模式一（立即生效）</button>
+      <span id="visSaved" class="hint"></span>
     </div>
   </div>
-
-  <div id="perSourceBox" style="display:none;margin-top:14px;border-top:1px dashed var(--line);padding-top:12px">
+  <div id="perSourceBox" style="display:none;margin-top:14px;border-top:1px solid var(--sep);padding-top:12px">
     <div style="font-weight:600;font-size:14px;margin-bottom:6px">模式二：按源指定用户（每个源独立）</div>
-    <div class="sub" style="font-size:12.5px;margin-bottom:10px">
-      每个源单独勾选可见用户：<b>普通用户只看勾了自己的源，没勾的源看不到</b>；<b>管理员始终看全部源</b>。
-      此模式下上面的「指定开放用户」名单忽略。直接用飞牛账号勾选，不用手打用户名。
-    </div>
+    <p class="hint">每个源单独勾选可见用户：<b>普通用户只看勾了自己的源，没勾的源看不到</b>；<b>管理员始终看全部源</b>。此模式下上面的「指定开放用户」名单忽略。直接用飞牛账号勾选，不用手打用户名。</p>
     <div id="perSourceList"></div>
     <div class="row" style="margin-top:12px">
-      <button id="btnPerUserSave2">保存模式二（立即生效）</button>
-      <span id="perUserSaved2" class="sub" style="font-size:12.5px"></span>
+      <button id="btnPerUserSave2" type="button">保存模式二（立即生效）</button>
+      <span id="perUserSaved2" class="hint"></span>
     </div>
   </div>
-  <div id="visMsg" class="sub" style="margin:8px 0 0;font-size:12px"></div>
-</div>
+  <div id="visMsg" class="hint" style="margin-top:8px"></div>
+</section>
 
-<div class="card">
+<section class="card">
   <h2>测速与推荐</h2>
-  <div class="row">
-    <span style="color:var(--dim)">搜索关键词</span>
-    <input id="kw" value="凡人" style="width:160px">
-    <span style="color:var(--dim)">单个超时(秒)</span>
-    <input id="to" value="25" style="width:70px">
-    <button id="btnSave">保存并测速</button>
-    <button class="ghost" id="btnTest">只测速（不保存）</button>
+  <div class="grid-2">
+    <label class="field"><span>搜索关键词</span><input id="kw" value="凡人" autocomplete="off"></label>
+    <label class="field"><span>单个超时（秒）</span><input id="to" value="25" inputmode="decimal"></label>
   </div>
-  <div id="log" style="margin-top:12px"></div>
-  <div id="testOut" style="margin-top:12px"></div>
-</div>
+  <div class="row">
+    <button id="btnSaveCard" type="button">保存并测速</button>
+    <button class="ghost" id="btnTest" type="button">只测速（不保存）</button>
+  </div>
+  <div id="log" class="log" role="status" aria-live="polite"></div>
+  <div id="testOut" class="out"></div>
+</section>
 
-<div class="card">
-  <h2>写操作来源（决定你保存得下去没有）</h2>
-  <div class="sub" style="margin:-6px 0 10px;font-size:12.5px">
-    为避免把 5666 映射到公网后被人乱改源，<b>保存 / 导入</b>这类写操作默认只放行
-    <b>内网</b>、<b>IPv6 内网段</b>、<b>叠加网</b>（Tailscale、ZeroTier 之类）和白名单地址。
-    另外<b>本机第一次改配置会自动信任一次，并给这台浏览器发一张写凭证</b> ——
-    之后你这台浏览器换 IP、换网络（宽带重播号、切 4G、走飞牛远程访问）都还能改，
-    凭证存在 conf/config.json 的 <span class="mono">write_token</span> 里，别外传。</div>
+<section class="card">
+  <div class="card-head">
+    <h2>写操作来源</h2>
+    <span class="hint">决定你保存得下去没有</span>
+  </div>
+  <p class="hint">为避免把 5666 映射到公网后被人乱改源，<b>保存 / 导入</b>这类写操作默认只放行<b>内网</b>、<b>IPv6 内网段</b>、<b>叠加网</b>（Tailscale、ZeroTier 之类）、<b>飞牛远程访问（*.fnos.net）</b>、<b>飞牛 App 内打开（应用网关）</b>和白名单地址。另外<b>本机第一次改配置会自动信任一次，并给这台浏览器发一张写凭证</b> —— 之后换 IP、换网络（宽带重播号、切 4G、走飞牛远程访问）都还能改，凭证存在 <span class="mono">conf/config.json</span> 的 <span class="mono">write_token</span> 里，别外传。</p>
   <div id="wgtInfo" style="margin-bottom:10px"></div>
   <div class="row">
-    <button class="ghost" id="btnAllowIp">把当前来源 IP 加进白名单</button>
-    <button class="ghost" id="btnAllowAny">不限制来源：开 / 关</button>
+    <button class="ghost" id="btnAllowIp" type="button">把当前来源 IP 加进白名单</button>
+    <button class="ghost" id="btnAllowAny" type="button">不限制来源：开 / 关</button>
   </div>
-  <div class="sub" style="margin:10px 0 0;font-size:12px">
-    万一这页也被挡住（提示 403）——在 NAS 上执行下面这条即可解锁（走本机 socket，永远放行）：
-  </div>
-  <pre id="wcl" style="margin:6px 0 0"></pre>
+  <details class="more">
+    <summary>被 403 挡住时（NAS 本机解锁命令）</summary>
+    <pre id="wcl" class="code"></pre>
+  </details>
+</section>
+
+<details class="card more-card">
+  <summary>命令行等价操作</summary>
+  <pre id="cli" class="code"></pre>
+</details>
+
+<details class="card more-card">
+  <summary>免责声明与 VIP 说明</summary>
+  <div class="disc"><b>声明</b>：本插件只是一个「播放器侧」的中转工具，不含任何影视内容，也不内置任何片源。你在上面填写的源地址、以及由此播放的内容，均由你自己提供并自负其责；请仅接入你有权访问的内容，并遵守当地法律法规与源站的服务条款。作者不对任何第三方源的合法性、可用性和内容负责。<br><br><b>关于 VIP 源</b>：不提供账号、不共享会员、不破解 DRM；能看什么完全取决于你自己账号的会员权限，请先确认你已开通对应会员。会员内容请仅限个人观看，不要录制、传播或用于商业用途。如不同意，请不要使用本插件。</div>
+</details>
+
+<footer class="foot">爱迷茫 · 在线源设置</footer>
 </div>
 
-<div class="card">
-  <h2>命令行等价操作</h2>
-  <pre id="cli"></pre>
-</div>
-
-<div id="vipLoginMask" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.68);z-index:50;align-items:center;justify-content:center;padding:16px">
-  <div class="card" style="width:min(560px,100%);max-height:90vh;overflow:auto;margin:0">
-    <div class="row" style="justify-content:space-between">
+<div id="vipLoginMask" class="mask" style="display:none">
+  <div class="card modal" role="dialog" aria-modal="true">
+    <div class="card-head">
       <h2 id="vipLoginTitle" style="margin:0">登录</h2>
-      <button class="ghost" onclick="closeVipLogin()">关闭</button>
+      <button class="ghost sm" type="button" onclick="closeVipLogin()">关闭</button>
     </div>
-    <div id="vipLoginBody" style="margin-top:12px"></div>
-    <div id="vipLoginMsg" class="sub" style="margin:10px 0 0;font-size:12.5px"></div>
+    <div id="vipLoginBody"></div>
+    <div id="vipLoginMsg" class="hint" style="margin-top:10px"></div>
   </div>
 </div>
+
+<div id="saveBar" class="savebar" role="region" aria-label="未保存更改">
+  <div class="savebar-inner">
+    <span class="dirty-dot" aria-hidden="true"></span>
+    <span class="dirty-text">有未保存更改</span>
+    <button id="btnSave" type="button">保存并测速</button>
+  </div>
+</div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
 
 <script>
+
 var S = {primary:[], fallback:[], js:[], VIS:"admin", ALLOW:[], USERS:[],
          MODE:"priority", LIMIT:0, JLIMIT:0,
          VIP:{unlocked:false, iqiyi:true, migu:true, migu_live:false,
@@ -808,30 +906,34 @@ function linesTag(v, r){
 
 function renderTable(level, mount){
   var rows = S[level] || [];
-  var h = '<div class="grid head"><div>名称</div><div>采集接口</div>' +
-          '<div>Referer（留空自动）</div><div>线路</div><div>启用</div><div></div></div>';
+  var h = '';
   if (!rows.length){
-    h += '<div style="color:var(--dim);padding:10px 0">（还没有）</div>';
+    h = '<div class="empty">' + (level === 'primary' ? '还没有主用源' : '还没有兜底源') + '</div>';
   }
   rows.forEach(function(s, i){
     var rr = (LAST||[]).filter(function(x){return x.api===s.api;})[0];
-    h += '<div class="grid" style="margin-top:6px">' +
-      '<input value="'+esc(s.name)+'" oninput="S.'+level+'['+i+'].name=this.value">' +
-      '<input value="'+esc(s.api)+'" oninput="S.'+level+'['+i+'].api=this.value">' +
-      '<input value="'+esc(s.referer||"")+'" oninput="S.'+level+'['+i+'].referer=this.value">' +
-      '<select onchange="S.'+level+'['+i+'].lines=this.value">' +
-        ["auto","single","multi"].map(function(v){
-          return '<option value="'+v+'"'+(s.lines===v?" selected":"")+'>' +
-                 (v==="auto"?"自动":(v==="single"?"单线路":"多线路"))+'</option>';
-        }).join("") + '</select>' +
-      '<div>' + linesTag(s.lines, rr) + '</div>' +
-      '<button class="ghost" onclick="del(\''+level+'\','+i+')">删</button>' +
-      '</div>';
+    h += '<div class="row-card">' +
+      '<div class="row-main">' +
+        '<input class="f-name" value="'+esc(s.name)+'" placeholder="名称" aria-label="源名称" oninput="S.'+level+'['+i+'].name=this.value;markDirty()">' +
+        '<div class="row-side">' + linesTag(s.lines, rr) +
+          '<button class="ghost sm" type="button" onclick="del(\''+level+'\','+i+')">删除</button>' +
+        '</div>' +
+      '</div>' +
+      '<input class="mono f-api" value="'+esc(s.api)+'" placeholder="采集接口 https://…" aria-label="采集接口" oninput="S.'+level+'['+i+'].api=this.value;markDirty()">' +
+      '<div class="row-sub">' +
+        '<input value="'+esc(s.referer||"")+'" placeholder="Referer（留空自动）" aria-label="Referer" oninput="S.'+level+'['+i+'].referer=this.value;markDirty()">' +
+        '<select aria-label="线路" onchange="S.'+level+'['+i+'].lines=this.value;markDirty()">' +
+          ["auto","single","multi"].map(function(v){
+            return '<option value="'+v+'"'+(s.lines===v?" selected":"")+'>' +
+                   (v==="auto"?"自动":(v==="single"?"单线路":"多线路"))+'</option>';
+          }).join("") + '</select>' +
+      '</div>' +
+    '</div>';
   });
   document.getElementById(mount).innerHTML = h;
 }
 
-function del(level, i){ S[level].splice(i,1); draw(); }
+function del(level, i){ S[level].splice(i,1); draw(); markDirty(); }
 
 // 从导入结果里单个加入（quiet=true 时不刷日志，给「全部加进去」用）
 function addCms(s, quiet){
@@ -839,6 +941,7 @@ function addCms(s, quiet){
     if (!quiet) log("已经在采集源里了：" + s.name); return false;
   }
   S.primary.push({name:s.name, api:s.api, referer:s.referer||"", lines:"auto"});
+  markDirty();
   if (!quiet){ draw(); log("已加入采集源：" + s.name + " —— 点「保存并测速」生效。"); }
   return true;
 }
@@ -847,6 +950,7 @@ function addJs(s, quiet){
     if (!quiet) log("已经在 JS 源里了：" + s.name); return false;
   }
   S.js.push({name:s.name, js:s.js, referer:s.referer||"", lines:"auto"});
+  markDirty();
   if (!quiet){ draw(); log("已加入 JS 源：" + s.name + " —— 点「保存并测速」生效。"); }
   return true;
 }
@@ -866,27 +970,30 @@ function addSkip(s){
 
 function renderJsTable(){
   var rows = S.js || [];
-  var h = '<div class="grid js head"><div>名称</div><div>规则地址（ext）</div>' +
-          '<div>Referer（可空）</div><div>线路</div><div>状态</div><div></div></div>';
+  var h = '';
   if (!rows.length){
-    h += '<div style="color:var(--dim);padding:10px 0">（还没有 JS 源）</div>';
+    h = '<div class="empty">还没有 JS 源</div>';
   }
   rows.forEach(function(s, i){
     var rr = (LAST||[]).filter(function(x){return x.js===s.js;})[0];
     var st = rr ? linesTag(s.lines, rr) : '<span class="tag dim">未测</span>';
-    h += '<div class="grid js" style="margin-top:6px">' +
-      '<input value="'+esc(s.name)+'" oninput="S.js['+i+'].name=this.value">' +
-      '<input value="'+esc(s.js)+'" oninput="S.js['+i+'].js=this.value" ' +
-        'placeholder="https://…/站点.js">' +
-      '<input value="'+esc(s.referer||"")+'" oninput="S.js['+i+'].referer=this.value">' +
-      '<select onchange="S.js['+i+'].lines=this.value">' +
-        ["auto","single","multi"].map(function(v){
-          return '<option value="'+v+'"'+(s.lines===v?" selected":"")+'>' +
-                 (v==="auto"?"自动":(v==="single"?"单线路":"多线路"))+'</option>';
-        }).join("") + '</select>' +
-      '<div>' + st + '</div>' +
-      '<button class="ghost" onclick="del(\'js\','+i+')">删</button>' +
-      '</div>';
+    h += '<div class="row-card">' +
+      '<div class="row-main">' +
+        '<input class="f-name" value="'+esc(s.name)+'" placeholder="名称" aria-label="JS 源名称" oninput="S.js['+i+'].name=this.value;markDirty()">' +
+        '<div class="row-side">' + st +
+          '<button class="ghost sm" type="button" onclick="del(\'js\','+i+')">删除</button>' +
+        '</div>' +
+      '</div>' +
+      '<input class="mono f-api" value="'+esc(s.js)+'" placeholder="https://…/站点.js" aria-label="规则地址" oninput="S.js['+i+'].js=this.value;markDirty()">' +
+      '<div class="row-sub">' +
+        '<input value="'+esc(s.referer||"")+'" placeholder="Referer（可空）" aria-label="Referer" oninput="S.js['+i+'].referer=this.value;markDirty()">' +
+        '<select aria-label="线路" onchange="S.js['+i+'].lines=this.value;markDirty()">' +
+          ["auto","single","multi"].map(function(v){
+            return '<option value="'+v+'"'+(s.lines===v?" selected":"")+'>' +
+                   (v==="auto"?"自动":(v==="single"?"单线路":"多线路"))+'</option>';
+          }).join("") + '</select>' +
+      '</div>' +
+    '</div>';
   });
   document.getElementById("tblJs").innerHTML = h;
 }
@@ -954,7 +1061,7 @@ function vipPick(platform, input){
     var obj;
     try { obj = JSON.parse(String(r.result)); }
     catch(e){ log("登录态文件不是合法 JSON：" + e.message); return; }
-    api("/v/__mitm__/api/vip/state", {platform:platform, state:obj})
+    api("api/vip/state", {platform:platform, state:obj})
       .then(function(d){
         applyVip(d);
         log(d.msg || (d.ok ? "登录态已保存" : "保存失败"));
@@ -967,19 +1074,19 @@ function vipPick(platform, input){
 
 function vipClear(platform){
   if (!confirm("清空 " + (VIP_NAMES[platform]||platform) + " 的登录态？")) return;
-  api("/v/__mitm__/api/vip/state", {platform:platform, clear:true})
+  api("api/vip/state", {platform:platform, clear:true})
     .then(function(d){ applyVip(d); log(d.msg||"已清空"); return refreshVip(); })
     .catch(function(e){ log("清空失败：" + e.message); });
 }
 
 function refreshVip(){
-  return api("/v/__mitm__/api/vip").then(function(d){
+  return api("api/vip").then(function(d){
     applyVip(d);
   }).catch(function(){});
 }
 
 function refreshChromium(){
-  return api("/v/__mitm__/api/chromium").then(function(d){
+  return api("api/chromium").then(function(d){
     var box = document.getElementById("chromiumBox");
     if (!box) return;
     if (d.available){
@@ -1011,7 +1118,7 @@ function installChromium(){
   var m = document.getElementById("chromiumMsg");
   if (b) b.disabled = true;
   if (m) m.textContent = "正在启动下载…";
-  api("/v/__mitm__/api/chromium/install", {}).then(function(d){
+  api("api/chromium/install", {}).then(function(d){
     if (m) m.textContent = d.msg || "";
     setTimeout(refreshChromium, 2000);
   }).catch(function(e){
@@ -1156,7 +1263,7 @@ function srcUsersOf(s){
 function saveVis(){
   var el = document.getElementById("visSaved");
   if (el){ el.style.color="var(--dim)"; el.textContent="保存中…"; }
-  api("/v/__mitm__/api/config", {online_visibility:S.VIS, online_users:S.ALLOW || []})
+  api("api/config", {online_visibility:S.VIS, online_users:S.ALLOW || []})
     .then(function(d){
       if (d.online_visibility) S.VIS = d.online_visibility;
       if (d.online_users) S.ALLOW = d.online_users.slice();
@@ -1167,6 +1274,7 @@ function saveVis(){
         e2.style.color = d.ok ? "var(--ok)" : "var(--warn)";
         e2.textContent = d.ok ? ("✅ 已保存并生效") : ("❌ 失败："+(d.msg||""));
       }
+      if (d.ok){ setDirty(false); toast("可见范围已保存", "ok"); }
     })
     .catch(function(e){
       var e3 = document.getElementById("visSaved");
@@ -1177,7 +1285,7 @@ function saveVis(){
 function savePerUser2(){
   var el = document.getElementById("perUserSaved2");
   if (el){ el.style.color="var(--dim)"; el.textContent="保存中…"; }
-  api("/v/__mitm__/api/sources", {primary:S.primary, fallback:S.fallback, js:S.js,
+  api("api/sources", {primary:S.primary, fallback:S.fallback, js:S.js,
        online_visibility:S.VIS, online_users:S.ALLOW,
        source_mode:S.MODE, source_limit:S.LIMIT, js_source_limit:S.JLIMIT})
     .then(function(d){
@@ -1191,6 +1299,7 @@ function savePerUser2(){
       var e2 = document.getElementById("perUserSaved2");
       if (e2){ e2.style.color = d.ok ? "var(--ok)" : "var(--warn)";
                e2.textContent = d.ok ? "✅ 已保存并生效" : "❌ 失败："+(d.msg||""); }
+      if (d.ok){ setDirty(false); toast("可见范围已保存", "ok"); }
     })
     .catch(function(e){
       var e3 = document.getElementById("perUserSaved2");
@@ -1364,7 +1473,7 @@ function startVipLogin(platform, mode){
 
 function beginVipLogin(platform, mode, phone){
   vipLoginMsg("正在打开登录窗口…");
-  api("/v/__mitm__/api/vip/login/start", {platform:platform, mode:mode, phone:phone})
+  api("api/vip/login/start", {platform:platform, mode:mode, phone:phone})
     .then(function(d){
       if (!d.ok){ vipLoginMsg(d.msg || "启动失败"); return; }
       vipLoginMsg((d.session && d.session.message) || "请稍候…");
@@ -1390,7 +1499,7 @@ function verifyVipSms(platform){
   var el = document.getElementById("vipCodeInput");
   var code = (el && el.value || "").replace(/\s+/g, "");
   if (!/^\d{4,8}$/.test(code)){ vipLoginMsg("请输入短信里的验证码"); return; }
-  api("/v/__mitm__/api/vip/login/verify", {platform:platform, code:code})
+  api("api/vip/login/verify", {platform:platform, code:code})
     .then(function(d){ vipLoginMsg(d.msg || ""); })
     .catch(function(e){ vipLoginMsg("提交失败：" + e.message); });
 }
@@ -1398,7 +1507,7 @@ function verifyVipSms(platform){
 function pollVipLogin(platform){
   if (VIP_LOGIN.timer) clearInterval(VIP_LOGIN.timer);
   VIP_LOGIN.timer = setInterval(function(){
-    api("/v/__mitm__/api/vip/login/status?platform=" + encodeURIComponent(platform))
+    api("api/vip/login/status?platform=" + encodeURIComponent(platform))
       .then(function(d){
         var s = (d && d.session) || d.vip_login || {};
         if (s.message) vipLoginMsg(s.message);
@@ -1432,13 +1541,13 @@ function closeVipLogin(){
   var p = VIP_LOGIN.platform;
   if (VIP_LOGIN.timer){ clearInterval(VIP_LOGIN.timer); VIP_LOGIN.timer = null; }
   document.getElementById("vipLoginMask").style.display = "none";
-  if (p) api("/v/__mitm__/api/vip/login/cancel", {platform:p}).catch(function(){});
+  if (p) api("api/vip/login/cancel", {platform:p}).catch(function(){});
   VIP_LOGIN.platform = null;
 }
 
 function keepaliveNow(platform){
   log("正在保活 " + (VIP_NAMES[platform]||platform) + " …");
-  api("/v/__mitm__/api/vip/keepalive", {platform:platform})
+  api("api/vip/keepalive", {platform:platform})
     .then(function(d){
       log(d.msg || "保活已开始");
       setTimeout(refreshVip, 4000);
@@ -1448,7 +1557,7 @@ function keepaliveNow(platform){
 }
 
 function load(){
-  api("/v/__mitm__/api/sources").then(function(d){
+  api("api/sources").then(function(d){
     S.primary = (d.primary||[]).slice();
     S.fallback = (d.fallback||[]).slice();
     S.js = (d.js||[]).slice();
@@ -1476,7 +1585,8 @@ function load(){
     draw();
     refreshVip();
     refreshChromium();
-  }).catch(function(e){ log("读取配置失败：" + e.message); });
+    setDirty(false);
+  }).catch(function(e){ log("读取配置失败：" + e.message); toast("读取失败", "bad"); });
 }
 
 function blank(level){ return {name:"", api:"", referer:"", lines:"auto"}; }
@@ -1508,7 +1618,7 @@ document.getElementById("btnVipUnlock").onclick = function(){
   var btn = this; btn.disabled = true;
   var code = (document.getElementById("vipCode").value || "").trim();
   if (!code){ log("先输入暗号。"); btn.disabled = false; return; }
-  api("/v/__mitm__/api/vip", {code: code}).then(function(d){
+  api("api/vip", {code: code}).then(function(d){
     applyVip(d);
     log(d.ok ? "VIP 源已开启：勾选要启用的源后点「保存 VIP 开关」。"
              : ("开启失败：" + (d.msg || "暗号不对")));
@@ -1520,7 +1630,7 @@ document.getElementById("btnVipUnlock").onclick = function(){
 document.getElementById("btnVipLock").onclick = function(){
   if (!confirm("关闭 VIP 源？关闭后三路 VIP 源立即从搜索中移除，登录态文件保留。")) return;
   var btn = this; btn.disabled = true;
-  api("/v/__mitm__/api/vip", {lock: true}).then(function(d){
+  api("api/vip", {lock: true}).then(function(d){
     applyVip(d);
     log(d.ok ? "VIP 源已关闭。" : ("关闭失败：" + (d.msg || "")));
   }).catch(function(e){ log("关闭失败：" + e.message); })
@@ -1529,7 +1639,7 @@ document.getElementById("btnVipLock").onclick = function(){
 
 document.getElementById("btnVipSave").onclick = function(){
   var btn = this; btn.disabled = true;
-  api("/v/__mitm__/api/vip", {
+  api("api/vip", {
     iqiyi: document.getElementById("vipIqiyi").checked,
     migu: document.getElementById("vipMigu").checked,
     migu_live: document.getElementById("vipMiguLive").checked,
@@ -1552,7 +1662,7 @@ document.getElementById("btnAddJ").onclick = function(){ S.js.push(blankJs()); d
 
 document.getElementById("btnAllowIp").onclick = function(){
   var btn = this; btn.disabled = true;
-  api("/v/__mitm__/api/config", {add_ip:true}).then(function(d){
+  api("api/config", {add_ip:true}).then(function(d){
     drawWrite(d);
     log("已把当前来源 IP 加进白名单。");
   }).catch(function(e){ log("加白名单失败：" + e.message); })
@@ -1562,7 +1672,7 @@ document.getElementById("btnAllowIp").onclick = function(){
 document.getElementById("btnAllowAny").onclick = function(){
   var btn = this; btn.disabled = true;
   var want = !((S.WRITE||{}).allow_any);
-  api("/v/__mitm__/api/config", {write_allow_any:want}).then(function(d){
+  api("api/config", {write_allow_any:want}).then(function(d){
     drawWrite(d);
     log(want ? "已设为不限制来源（任何地址都能改配置）。"
              : "已恢复默认策略（只放行内网 / 叠加网 / 白名单）。");
@@ -1575,7 +1685,7 @@ document.getElementById("btnPerUserSave2").onclick = function(){ savePerUser2();
 
 document.getElementById("btnSave").onclick = function(){
   var btn = this; btn.disabled = true; log("保存中…");
-  api("/v/__mitm__/api/sources", {primary:S.primary, fallback:S.fallback, js:S.js,
+  api("api/sources", {primary:S.primary, fallback:S.fallback, js:S.js,
                                   online_visibility:S.VIS, online_users:S.ALLOW,
                                   source_mode:S.MODE, source_limit:S.LIMIT,
                                   js_source_limit:S.JLIMIT})
@@ -1588,9 +1698,11 @@ document.getElementById("btnSave").onclick = function(){
       if (d.js_source_limit !== undefined) S.JLIMIT = d.js_source_limit;
       draw();
       log("保存成功：" + (d.msg||""));
+      setDirty(false);
+      toast("已保存", "ok");
       return runTest();
     })
-    .catch(function(e){ log("保存失败：" + e.message); })
+    .catch(function(e){ log("保存失败：" + e.message); toast("保存失败", "bad"); })
     .then(function(){ btn.disabled = false; });
 };
 
@@ -1616,7 +1728,7 @@ function runTest(){
   var to = parseFloat(document.getElementById("to").value) || 25;
   log("正在测速（" + sites.length + " 个源，关键词「" + kw + "」）…" +
       "  JS 源首次要下载规则并启动引擎，会慢一些。");
-  return api("/v/__mitm__/api/test", {sites:sites, keyword:kw, timeout:to,
+  return api("api/test", {sites:sites, keyword:kw, timeout:to,
                                        source_mode:S.MODE, source_limit:S.LIMIT,
                                        js_source_limit:S.JLIMIT})
     .then(function(d){
@@ -1709,7 +1821,7 @@ document.getElementById("btnImport").onclick = function(){
   if (!url){ log("先填一个配置地址。"); return; }
   var btn=this; btn.disabled=true;
   document.getElementById("importOut").innerHTML = '<span style="color:var(--dim)">抓取并筛选中…</span>';
-  api("/v/__mitm__/api/import", {url:url}).then(function(d){
+  api("api/import", {url:url}).then(function(d){
     btn.disabled=false;
     if (!d.ok){
       document.getElementById("importOut").innerHTML =
@@ -1824,7 +1936,85 @@ document.getElementById("btnImport").onclick = function(){
   });
 };
 
+
+/* ---- Apple-design helpers: dirty state, toast, theme, tabs ---- */
+var DIRTY = false;
+function markDirty(){
+  if (DIRTY) return;
+  DIRTY = true;
+  var b = document.getElementById("saveBar");
+  if (b) b.classList.add("show");
+}
+function setDirty(v){
+  DIRTY = !!v;
+  var b = document.getElementById("saveBar");
+  if (b) b.classList.toggle("show", DIRTY);
+}
+function toast(msg, kind){
+  var box = document.getElementById("toasts");
+  if (!box) return;
+  var el = document.createElement("div");
+  el.className = "toast " + (kind || "");
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(function(){
+    el.classList.add("out");
+    setTimeout(function(){ if (el.parentNode) el.parentNode.removeChild(el); }, 240);
+  }, 2400);
+}
+(function(){
+  var THEMES = ["auto","light","dark"];
+  var cur = "auto";
+  try { cur = localStorage.getItem("aimimang-theme") || "auto"; } catch(e){}
+  function apply(t){
+    if (t === "auto") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", t);
+    var b = document.getElementById("themeBtn");
+    if (b) b.textContent = t === "auto" ? "跟随系统" : (t === "light" ? "浅色" : "深色");
+  }
+  apply(cur);
+  document.getElementById("themeBtn").onclick = function(){
+    cur = THEMES[(THEMES.indexOf(cur) + 1) % 3];
+    try { localStorage.setItem("aimimang-theme", cur); } catch(e){}
+    apply(cur);
+  };
+})();
+document.getElementById("tabs").addEventListener("click", function(e){
+  var b = e.target.closest ? e.target.closest("button[data-tab]") : null;
+  if (!b) return;
+  [].forEach.call(this.querySelectorAll("button[data-tab]"), function(x){
+    x.classList.toggle("on", x === b);
+  });
+  var map = {primary:"panelPrimary", fallback:"panelFallback", js:"panelJs"};
+  Object.keys(map).forEach(function(k){
+    document.getElementById(map[k]).hidden = (k !== b.getAttribute("data-tab"));
+  });
+});
+document.getElementById("btnSaveCard").onclick = function(){
+  var b = document.getElementById("btnSave");
+  if (b) b.click();
+};
+/* Mark dirty on source/policy/visibility edits */
+document.addEventListener("input", function(e){
+  var t = e.target;
+  if (!t || !t.matches) return;
+  if (t.matches("#tblPrimary input,#tblFallback input,#tblJs input,#srcLimit,#jsLimit")) markDirty();
+}, true);
+document.addEventListener("change", function(e){
+  var t = e.target;
+  if (!t || !t.matches) return;
+  if (t.matches("#tblPrimary select,#tblFallback select,#tblJs select,#srcMode,#visMode,#userBox input,#perSourceBox input")) markDirty();
+}, true);
+document.addEventListener("click", function(e){
+  var t = e.target && e.target.closest ? e.target.closest("#btnAddP,#btnAddF,#btnAddJ") : null;
+  if (t) markDirty();
+}, true);
+window.addEventListener("beforeunload", function(e){
+  if (DIRTY){ e.preventDefault(); e.returnValue = ""; }
+});
+
 load();
+
 </script>
-</div></body></html>
+</body></html>
 """

@@ -42,7 +42,7 @@ for f in pkg_install.sh pkg_uninstall.sh setup_units.sh teardown_units.sh; do
       -e "s#seq 1 40#seq 1 2#" "$P/$f"
 done
 
-# 伪造：老版本已经装过 —— 运行目录与 conf 里有饭太硬产物，系统里有那个定时器
+# 伪造：老版本已经装过 —— 运行目录与 conf 里有第三方订阅产物，系统里有那个定时器
 D="$SB/usrlocal/trim_media_mitm"
 mkdir -p "$D/conf"
 echo "old update script"          > "$D/update_fty.py"
@@ -70,7 +70,7 @@ echo
 echo "### 2) 跑 pkg_install.sh（沙箱）"
 bash "$P/pkg_install.sh"
 
-echo "--- 安装后：饭太硬产物应全部消失 ---"
+echo "--- 安装后：第三方订阅产物应全部消失 ---"
 for x in "$D/update_fty.py" "$D/update_fty.log" "$D/conf/fty_tv.json" \
          "$D/conf/fty_meta.json" "$D/conf/fty_usable.json" \
          "$SB/etc-systemd/trim-media-fty-update.timer" \
@@ -98,7 +98,7 @@ grep -o "enable trim-media-[a-z.-]*" "$SB/systemctl.log" | sort -u
 
 echo
 echo "### 3) 部署目录里跑引擎自检"
-TRIM_CONF_DIR="$D/conf" PYTHONPATH="$D/lib" timeout 60 /usr/bin/python3 "$D/jsspider.py" "$JSSRV/兔小贝.js" 贝
+TRIM_CONF_DIR="$D/conf" PYTHONPATH="$D/lib" timeout 60 /usr/bin/python3 "$D/jsspider.py" "$JSSRV/示例规则.js" 贝
 
 echo
 echo "### 3b) 配置页前端自检（语法 + 用迷你 DOM 真跑一遍关键流程）"
@@ -139,7 +139,7 @@ C() { curl -s --max-time 60 --unix-socket "$U" "$@"; }
 
 echo "--- health ---";        C http://x/v/__mitm__/health; echo
 echo "--- config 页应出现的新标题 ---"
-C http://x/v/__mitm__/config | grep -o '导入 TVBox 配置地址\|导入 TVBox / 饭太硬 配置地址' | sort -u
+C http://x/v/__mitm__/config | grep -o '导入 TVBox 配置地址\|导入 TVBox / 第三方订阅 配置地址' | sort -u
 echo "--- 写操作来源卡片 / 自救命令 ---"
 C http://x/v/__mitm__/config | grep -o '写操作来源（决定你保存得下去没有）\|btnAllowIp\|btnAllowAny\|UNLOCK_CMD' | sort -u
 echo "--- 旧文案必须为 0 次 ---"
@@ -160,13 +160,13 @@ C -X POST -H 'Content-Type: application/json' \
   http://x/v/__mitm__/api/import | /usr/bin/python3 -m json.tool --no-ensure-ascii | head -30
 echo "--- /api/test（采集 + JS 并行）---"
 C -X POST -H 'Content-Type: application/json' \
-  --data "{\"keyword\":\"贝\",\"timeout\":15,\"sites\":[{\"name\":\"本地mock\",\"api\":\"$MOCK\",\"lines\":\"multi\",\"level\":\"primary\"},{\"name\":\"兔小贝JS\",\"js\":\"$JSSRV/兔小贝.js\",\"referer\":\"$JSSRV/\",\"lines\":\"auto\",\"level\":\"js\",\"kind\":\"js\"}]}" \
+  --data "{\"keyword\":\"贝\",\"timeout\":15,\"sites\":[{\"name\":\"本地mock\",\"api\":\"$MOCK\",\"lines\":\"multi\",\"level\":\"primary\"},{\"name\":\"示例规则JS\",\"js\":\"$JSSRV/示例规则.js\",\"referer\":\"$JSSRV/\",\"lines\":\"auto\",\"level\":\"js\",\"kind\":\"js\"}]}" \
   http://x/v/__mitm__/api/test \
   | /usr/bin/python3 -c 'import json,sys; d=json.load(sys.stdin); [print("  %-10s ms=%-6.0f hits=%-3s playable=%s kind=%s" % (r["name"], r["ms"] or 0, r["hits"], r["playable"], r.get("kind","cms"))) for r in d["results"]]; print("推荐:", d["recommend"]["text"].split(chr(10))[0])'
 
 echo
 echo "### 4b) 用你给的两个真实地址打配置页导入接口"
-for u in "http://www.饭太硬.cc/tv" "http://tvbox.xn--4kq62z5rby2qupq9ub.top/"; do
+for u in "http://www.example.com/tv" "http://example.com/tvbox/"; do
   echo "--- $u"
   C -X POST -H 'Content-Type: application/json' --data "{\"url\":\"$u\"}" \
     http://x/v/__mitm__/api/import \

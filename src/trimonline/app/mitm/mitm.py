@@ -498,7 +498,7 @@ def _rec_title_key(guid, rec):
 
 def watch_lookup(user, guid):
     """取某个用户的续播位置：精确 guid / 旧版裸 guid / 同名条目里最近的一条。
-    同名兜底让「换源后进度不丢」：ffzy 的《长征》看到 2:57，
+    同名兜底让「换源后进度不丢」：某源的《长征》看到 2:57，
     换到 31 的同名条目打开也从 2:57 继续。"""
     uid = str((user or {}).get("guid") or "")
     best = watch.get(_watch_key(uid, guid))
@@ -3029,7 +3029,7 @@ _CONFIG_NOTE = [
     "write_token     : 上面发的浏览器凭证。留着它，你这台浏览器换 IP / 换网络也照样能改；",
     "                  删掉（置空）＝把它作废，下一次写操作会重新信任一次。别外传。",
     "first_trusted   : 上面那次自动信任用掉没有（留档，可改）",
-    "默认就放行的：内网私网段、IPv6 内网段(ULA/链路本地)、叠加网(100.64/10)、本机 unix socket",
+    "默认就放行的：内网私网段、IPv6 内网段(ULA/链路本地)、叠加网(100.64/10)、飞牛远程访问(*.fnos.net)、本机 unix socket",
     "",
     "online_visibility: 在线源可见模式（二选一）：",
     "                   users     = 模式一「指定开放用户」：全部源对这些用户开放（源级设置忽略）",
@@ -3864,16 +3864,42 @@ def write_state(headers):
     }
 
 
+def _host_is_fnos(value):
+    """判断 host / origin / referer 是否属于飞牛远程访问域名 fnos.net。"""
+    v = str(value or "").strip()
+    if not v:
+        return False
+    if "://" not in v:
+        v = "//" + v
+    try:
+        h = (urllib.parse.urlsplit(v).hostname or "").strip().lower().rstrip(".")
+    except Exception:
+        return False
+    return h == "fnos.net" or h.endswith(".fnos.net")
+
+
+def _is_fnos_request(headers):
+    """飞牛 FN Connect 远程访问（https://<id>.fnos.net）来的请求。"""
+    for key in ("host", "x-forwarded-host", "origin", "referer"):
+        if _host_is_fnos(headers.get(key)):
+            return True
+    return False
+
+
 def write_gate(headers):
     """→ (是否放行, 来源 IP, 说明)。说明用于配置页展示与 403 提示。"""
     cfg = load_config()
     ip = (headers.get("x-real-ip") or "").strip()
     if not ip:
         ip = (headers.get("x-forwarded-for") or "").split(",")[0].strip()
+    if headers.get("x-aimimang-via-app") == "1":
+        return True, ip or "应用网关", "飞牛 App / 应用网关（已通过网关鉴权）"
     if not ip:
         return True, "本机(unix socket)", "没经 nginx，等于已经在 NAS 上"
     if cfg.get("write_allow_any") or _env_write_any():
         return True, ip, "已开启「不限制来源」"
+    if _is_fnos_request(headers):
+        return True, ip, "飞牛远程访问（fnos.net）"
     if _is_private_addr(ip):
         return True, ip, "内网 / 叠加网地址"
     tok = str(cfg.get("write_token") or "")
@@ -5388,6 +5414,18 @@ async def handle_request(reader, writer, head, headers, body):
         return
     method, target = parts[0], parts[1]
     path, query = parse_query(target)
+
+    # 飞牛应用中心 iframe 网关（/app/trimonline/...）转发进来 → 剥掉前缀，
+    # 与直连 5666 的 /v/__mitm__/... 路径完全一致（配置页 API 用相对路径）。
+    # 网关已经由 trim_http_cgi 校验过访问凭证，记一个内部标记允许写操作
+    # （手机 App 内打开、以及 fnos.net 远程访问都走这个路径）。
+    headers.pop("x-aimimang-via-app", None)
+    if path.startswith("/app/trimonline"):
+        headers["x-aimimang-via-app"] = "1"
+        path = path[len("/app/trimonline"):] or "/"
+        if path == "/":
+            path = "/v/__mitm__/config"
+
     # 记录客户端访问用的 Host，VIP 封面需要绝对地址才能在搜索结果里显示。
     _pb = _public_base_of(headers)
     if _pb:

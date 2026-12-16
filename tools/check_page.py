@@ -32,14 +32,30 @@ js = blocks[0]
 HARNESS = r"""
 var __els = {};
 function __El(id){
-  return {id:id, innerHTML:"", textContent:"", value:"", disabled:false,
-          style:{}, className:"", onclick:null, oninput:null, onchange:null};
+  var el = {id:id, innerHTML:"", textContent:"", value:"", disabled:false,
+            style:{}, className:"", onclick:null, oninput:null, onchange:null,
+            addEventListener:function(){}, appendChild:function(){},
+            removeChild:function(){}, querySelectorAll:function(){return [];}};
+  el.classList = {add:function(){}, remove:function(){},
+                  toggle:function(){}, contains:function(){return false;}};
+  return el;
 }
-var document = {getElementById: function(id){
-  if (!__els[id]) __els[id] = __El(id);
-  return __els[id];
-}};
-var window = {};
+var __attrs = {};
+var document = {
+  documentElement: {
+    removeAttribute:function(k){ delete __attrs[k]; },
+    setAttribute:function(k,v){ __attrs[k] = v; },
+    getAttribute:function(k){ return __attrs[k]; }
+  },
+  getElementById: function(id){
+    if (!__els[id]) __els[id] = __El(id);
+    return __els[id];
+  },
+  createElement: function(tag){ return __El(tag); },
+  addEventListener: function(){}
+};
+var localStorage = {getItem:function(){return null;}, setItem:function(){}};
+var window = {addEventListener:function(){}};
 
 // 同步 thenable：让 fetch 的 .then 链在同一个 tick 里跑完，不用等微任务
 var __lastErr = "";
@@ -63,7 +79,7 @@ function fetch(path, opt){
   return new T({ok:true, status:200, headers:{get:function(){return null;}},
                 json:function(){ return new T(d); }});
 }
-__routes["/v/__mitm__/api/sources"] = {
+__routes["api/sources"] = {
   ok:true, msg:"", primary:[], fallback:[], js:[],
   online_visibility:"users", online_users:["family"],
   users:[{guid:"g-admin", username:"admin", is_admin:true},
@@ -75,10 +91,10 @@ __routes["/v/__mitm__/api/sources"] = {
   engine:{available:true, why:"drpy2 + cheerio + QuickJS 就绪",
           engine:"QuickJS + drpy2", stats:{calls:0, errors:0, contexts:0}}
 };
-__routes["/v/__mitm__/api/chromium"] = {
+__routes["api/chromium"] = {
   ok:true, available:true, path:"/usr/bin/chromium",
   installing:false, root:"/tmp/ms-playwright", log:""};
-__routes["/v/__mitm__/api/vip"] = {
+__routes["api/vip"] = {
   ok:true, vip_unlocked:true, vip_iqiyi:true, vip_migu:true,
   vip_migu_live:false, vip_mgtv:true,
   vip_sites:["爱奇艺VIP","咪咕VIP","芒果VIP"],
@@ -90,12 +106,12 @@ __routes["/v/__mitm__/api/vip"] = {
     iqiyi:{port:8770, running:true, logged:true, why:""},
     migu:{port:8771, running:true, logged:false, why:""},
     mgtv:{port:8772, running:true, logged:false, why:""}}};
-__routes["/v/__mitm__/api/vip/state"] = {
+__routes["api/vip/state"] = {
   ok:true, msg:"测试登录态已保存",
   vip_unlocked:true, vip_iqiyi:true, vip_migu:true,
   vip_migu_live:false, vip_mgtv:true,
   vip_states:{}, vip_health:{}};
-__routes["/v/__mitm__/api/import"] = {
+__routes["api/import"] = {
   ok:true,
   kept:[{name:"测试采集", label:"普通采集", api:"http://a/api.php/provide/vod/",
          referer:"http://a/"}],
@@ -103,11 +119,11 @@ __routes["/v/__mitm__/api/import"] = {
             why:"加密 JAR 蜘蛛（需要原厂 Java 运行时，已剔除）"},
            {name:"夸克", label:"网盘", api:"https://pan.quark.cn/x", referer:"",
             why:"网盘类站点"}],
-  js:[{name:"兔小贝JS", label:"兔小贝", js:"http://b/兔小贝.js", referer:"http://b/",
+  js:[{name:"示例规则JS", label:"示例规则", js:"http://b/示例规则.js", referer:"http://b/",
        lines:"auto"}],
   meta:{spider:"http://x/spider.jpg;md5;x", sites:3, kept:1, skipped:2, js:1,
         why:[["加密 JAR 蜘蛛（需要原厂 Java 运行时，已剔除）", 1], ["网盘类站点", 1]]},
-  note:"域名里的中文已转成 punycode 再请求：www.饭太硬.cc → www.xn--sss604efuw.cc"
+  note:"域名里的中文已转成 punycode 再请求：www.example.com → www.xn--example.com"
 };
 """
 
@@ -173,9 +189,9 @@ ck(!!E("btnTest").onclick, "「只测速不保存」按钮有绑定处理函数"
 ck(E("visMode").value === "users", "可见范围模式回填 = users");
 ck((E("visTag").textContent || "").indexOf("已选") >= 0,
    "可见范围标签显示已选账号数：" + (E("visTag").textContent || ""));
-ck((E("userBox").innerHTML || "").indexOf("family") >= 0,
+ck((E("userList").innerHTML || "").indexOf("family") >= 0,
    "指定用户模式下渲染了 family 勾选框");
-ck((E("userBox").innerHTML || "").indexOf("管理员") >= 0,
+ck((E("userList").innerHTML || "").indexOf("管理员") >= 0,
    "管理员账号带「管理员」标记");
 var hadFamily = S.ALLOW.indexOf("family") >= 0;
 toggleUser(1);

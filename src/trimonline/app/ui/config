@@ -4,11 +4,24 @@
             "title": "爱迷茫",
             "desc": "在线源设置：填源地址、测速、给推荐方案",
             "icon": "images/icon_{0}.png",
-            "type": "url",
+            "type": "iframe",
             "protocol": "http",
-            "port": "5666",
-            "url": "/v/__mitm__/config",
-            "allUsers": true
+            "gatewayPrefix": "/app/trimonline",
+            "gatewaySocket": "app.sock",
+            "url": "/app/trimonline/v/__mitm__/config",
+            "allUsers": true,
+            "feature": {
+                "app": {
+                    "navigationStyle": "default",
+                    "navigationBarTextStyle": "white",
+                    "navigationBarBackgroundColor": "0A0A0C",
+                    "statusBarStyle": "default",
+                    "backgroundColor": "0A0A0C",
+                    "pageOrientation": "auto",
+                    "desktopMode": "false",
+                    "hideCopyLink": true
+                }
+            }
         }
     }
 }

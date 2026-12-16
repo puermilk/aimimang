@@ -1,9 +1,9 @@
 # 爱迷茫 · 飞牛影视在线源插件（FPK）
 
 > 内部包名仍是 `trimonline`（这样升级安装能认出旧版本，不会装成两个应用）。
-> 在应用中心里显示的名字是 **爱迷茫**。当前版本 **2.0.3**（正式版）。
+> 在应用中心里显示的名字是 **爱迷茫**。当前版本 **2.0.6**（正式版）。
 >
-> **下载安装包**：[`dist/爱迷茫-2.0.3.fpk`](dist/爱迷茫-2.0.3.fpk)（[校验和](dist/爱迷茫-2.0.3.fpk.sha256)）
+> **下载安装包**：[`dist/爱迷茫-2.0.6.fpk`](dist/爱迷茫-2.0.6.fpk)（[校验和](dist/爱迷茫-2.0.6.fpk.sha256)）
 > **使用前必读**：[免责声明](免责声明.md) · [致谢与第三方组件](THIRD_PARTY_NOTICES.md)
 
 为飞牛影视（`trim.media`）增加 TVBox 式在线片源：**搜索 → 点开 → 选集 → 播放**，
@@ -65,16 +65,17 @@ TVBox 配置里 `type: 3` 的 drpy 规则站点也能真跑起来，不用装 Ja
 
 | 路径 | 说明 |
 |---|---|
-| `dist/爱迷茫-2.0.3.fpk` | 最新安装包（自带 JS 蜘蛛引擎） |
-| `dist/爱迷茫-2.0.3.fpk.sha256` | 校验和 |
+| `dist/爱迷茫-2.0.6.fpk` | 最新安装包（自带 JS 蜘蛛引擎） |
+| `dist/爱迷茫-2.0.6.fpk.sha256` | 校验和 |
 | `dist/SHA256SUMS.txt` | 全部版本的校验清单 |
-| `2.0.3-更新说明.md` | 这一版：修复 TV 端「播放出错」+ 补齐 TV 播放链路 |
+| `2.0.6-更新说明.md` | 这一版：配置页重设计 + 手机 App 应用网关 + 写操作来源策略 |
+| `2.0.3-更新说明.md` | 上一版：修复 TV 端「播放出错」+ 补齐 TV 播放链路 |
 | `2.0.2-更新说明.md` | 上一版：源级用户定向 + 两种可见模式 |
 | `2.0.1-更新说明.md` | 更早：安装时检测 Chromium + 配置页一键安装 |
 | `2.0.0-更新说明.md` | 上一版：VIP 源 + MI 直播库 + 金框封面 + 继续播放修复 + 搜索不截断 |
 | `1.3.0-更新说明.md` | 上一版：查询方式可选 + 用户自选启用源数量 |
 | `1.2.9-更新说明.md` | 更早：本地播放记录恢复 + 在线源按用户可见 |
-| `1.2.8-更新说明.md` | 更早：移除非凡硬编码偏好与相关示例 |
+| `1.2.8-更新说明.md` | 更早：移除某源硬编码偏好与相关示例 |
 | `1.2.7-更新说明.md` | 再上一版：manifest 依赖声明 + 安装向导免责声明确认 |
 | `1.2.6-更新说明.md` | 更早：总时长 / 硬解码提示 / 实测流参数 |
 | `1.2.5-更新说明.md` | 更早：XML 接口 / 跳过明细 / 新图标 |
@@ -100,12 +101,12 @@ TVBox 配置里 `type: 3` 的 drpy 规则站点也能真跑起来，不用装 Ja
 
 **方式一 · 应用中心界面（推荐；升级也会执行安装回调）**
 
-应用中心 → 侧边栏底部「手动安装」→ 选择 `爱迷茫-2.0.3.fpk`
+应用中心 → 侧边栏底部「手动安装」→ 选择 `爱迷茫-2.0.6.fpk`
 
 **方式二 · 命令行（首次安装）**
 
 ```bash
-sudo appcenter-cli install-fpk /vol1/1000/MUSCI/爱迷茫-2.0.3.fpk    # 换成你自己的实际路径
+sudo appcenter-cli install-fpk /path/to/爱迷茫-2.0.6.fpk    # 换成你自己的实际路径
 ```
 
 > 部分 fnOS 版本的 `appcenter-cli` 升级时只暂存 FPK、不执行 upgrade 回调；
@@ -121,7 +122,11 @@ sudo appcenter-cli install-fpk /vol1/1000/MUSCI/爱迷茫-2.0.3.fpk    # 换成�
 
 ## 装完第一件事：填源（本插件不自带任何源）
 
-打开配置页 —— 桌面上的「爱迷茫」图标就是这个页面，也可以直接开网址：
+打开配置页：
+
+- **手机飞牛 App**：在「全部应用」里直接点「爱迷茫」，会在 App 内置 WebView 中打开（应用网关 `/app/trimonline/...`），
+  不需要端口映射，也不需要跳到外部浏览器；局域网、IPv6、FN Connect 远程访问都走同一个入口。
+- **桌面 / 浏览器**：点桌面上的「爱迷茫」图标，或直接打开：
 
 ```
 http://<NAS 的 IP>:5666/v/__mitm__/config
@@ -177,8 +182,12 @@ python3 /usr/local/trim_media_mitm/source_check.py --keyword 凡人
 内网 IPv4 私网段、回环、链路本地、`100.64/10`（Tailscale / ZeroTier 这类叠加网）、
 IPv6 的 ULA（`fc00::/7`）与链路本地（`fe80::/10`）、以及你写在白名单里的地址。
 
-所以如果你是这样打开配置页的，**可能会被挡**：公网域名 / DDNS、飞牛远程访问（fnconnect）、
-手机 App、IPv6 公网地址。被挡时页面顶部会有红色横幅，**直接告诉你检测到的来源 IP 和原因**。
+另外两种常用入口也直接放行：
+
+- **飞牛远程访问（FN Connect）**：`fnos.net` / `*.fnos.net` 域名访问的请求
+- **手机飞牛 App 内打开**：经过应用网关 `/app/trimonline/...` 的请求（网关已校验访问凭证）
+
+其他公网来源仍然会被挡；被挡时页面顶部会有红色横幅，**直接告诉你检测到的来源 IP 和原因**。
 
 有四条路，从省事到彻底：
 
@@ -297,7 +306,7 @@ TVBox 配置里 `type: 3` 的那批 drpy 规则站点，现在**能真跑起来*
 | 要不要装东西 | **不用**。不用 Java、不用 Node、不用联网 apt；装完即用 |
 | 填什么 | 只填**规则文件地址**——就是配置里 `ext` 那一条。运行时（配置里的 `api` → `drpy2.min.js`）是**内置**的，别填 |
 | 还能填什么 | `**` 开头的 base64 规则、或者直接以 `var rule={...}` 开头的规则文本，都认 |
-| 配置字段 | `{"name":"兔小贝","js":"https://…/兔小贝.js","referer":"","lines":"auto"}` |
+| 配置字段 | `{"name":"示例规则","js":"https://…/示例规则.js","referer":"","lines":"auto"}` |
 
 它在搜索链路里的位置：与采集源**并行**查询，结果按来源轮流合并去重，避免单个源把结果名额占满。
 JS 源的规则是「搜索 → 详情 → 必要时用站点自己的 `play` 规则免嗅」，只有**最终能拿到直链**
@@ -309,7 +318,7 @@ JS 源的规则是「搜索 → 详情 → 必要时用站点自己的 `play` �
 ```bash
 # 需要引擎就绪；会打印 home/分类/搜索 的条数
 PYTHONPATH=/usr/local/trim_media_mitm/lib \
-/usr/bin/python3 /usr/local/trim_media_mitm/jsspider.py "https://…/兔小贝.js" 贝
+/usr/bin/python3 /usr/local/trim_media_mitm/jsspider.py "https://…/示例规则.js" 贝
 ```
 
 注意事项（写清楚了免得踩）：
@@ -324,13 +333,13 @@ PYTHONPATH=/usr/local/trim_media_mitm/lib \
 
 ---
 
-## 关于「饭太硬」与 Java（一个必须说清楚的结论）
+## 关于「第三方订阅」与 Java（一个必须说清楚的结论）
 
-插件**支持直接粘一份 TVBox 配置地址**来筛源（饭太硬、小苹果那种订阅格式都认），
+插件**支持直接粘一份 TVBox 配置地址**来筛源（第三方订阅、其他订阅那种订阅格式都认），
 **网盘类默认不勾选**——但会**逐条列出来**（名称 / 接口 / 凭什么判成网盘），
 不认同就点「仍要加入」自己实测。实测结论分两半：
 
-> 饭太硬那份订阅的 49 个站点里，**46 个是加密 JAR**（`csp_*Guard`）、
+> 第三方订阅那份订阅的 49 个站点里，**46 个是加密 JAR**（`csp_*Guard`）、
 > **3 个是 drpy2 JS 蜘蛛**，另有 13 个左右网盘类（四盘 / 夸克 / UC / 盘搜 / 小雅 …），
 > 已按要求全部剔除。
 
@@ -365,15 +374,15 @@ TVBox / 影视仓自己的加载器就是 `new DexClassLoader(...)`，官方文�
 > 想在这台 NAS 上看到同一批站点，现实做法是**换成 JS 规则版或普通采集接口**
 > （插件里的 JS 引擎与影视仓的 JS 引擎是同一个物种：有 JS 规则，两边都能跑）。
 
-### 饭太硬相关的东西，插件里一个都不留
+### 第三方订阅相关的东西，插件里一个都不留
 
-早期版本（1.0.0）会**每天两次自动抓饭太硬订阅并留档**（`update_fty.py` +
+早期版本（1.0.0）会**每天两次自动抓第三方订阅订阅并留档**（`update_fty.py` +
 `conf/fty_tv.json` + 一个定时器）。**本版把这些全部删掉了**：
 
 | 之前 | 现在 |
 |---|---|
 | `update_fty.py` + `trim-media-fty-update.timer`（00:10 / 12:10 各抓一次） | **已删**。插件不再自动联网抓任何订阅 |
-| 随包发出的 `conf/fty_tv.json`（饭太硬 49 站快照）、`conf/fty_meta.json` | **不再随包发出**。装完 `conf/` 里只有 `sources.json` 和 `config.json`（都是你自己的配置） |
+| 随包发出的 `conf/fty_tv.json`（第三方订阅 49 站快照）、`conf/fty_meta.json` | **不再随包发出**。装完 `conf/` 里只有 `sources.json` 和 `config.json`（都是你自己的配置） |
 | 生成 `conf/fty_usable.json` | **已删** |
 
 > 升级安装时会**主动清理**老版本留下的这些文件与定时器（`pkg_install.sh` 里有专门一段），
@@ -401,7 +410,7 @@ systemctl is-active trim-media-mitm.service \
                     trim-media-mitm-watchdog.timer \
                     trim-media-mitm-maintenance.timer
 
-# 3b) 确认饭太硬残留已清干净（期望：无 fty 定时器、conf 里只剩你自己的 sources.json + config.json）
+# 3b) 确认第三方订阅残留已清干净（期望：无 fty 定时器、conf 里只剩你自己的 sources.json + config.json）
 systemctl list-timers --all | grep -i fty || echo "无 fty 定时器 ✓"
 ls /usr/local/trim_media_mitm/conf/
 
@@ -419,7 +428,7 @@ curl -s --unix-socket /var/run/trim_media.sock http://x/v/__mitm__/api/sources \
 >
 > ```bash
 > PYTHONPATH=/usr/local/trim_media_mitm/lib \
-> /usr/bin/python3 /usr/local/trim_media_mitm/jsspider.py "https://…/兔小贝.js" 贝
+> /usr/bin/python3 /usr/local/trim_media_mitm/jsspider.py "https://…/示例规则.js" 贝
 > ```
 
 ### 装完没自动接管怎么办
@@ -465,7 +474,7 @@ rm -f /etc/systemd/system/trim-media-mitm.service \
       /etc/systemd/system/trim-media-mitm-maintenance.timer \
       /etc/systemd/system/trim-media-fty-update.service \
       /etc/systemd/system/trim-media-fty-update.timer
-# 老版本留下的饭太硬产物（不是用户数据）
+# 老版本留下的第三方订阅产物（不是用户数据）
 rm -f /usr/local/trim_media_mitm/update_fty.py \
       /usr/local/trim_media_mitm/update_fty.log \
       /usr/local/trim_media_mitm/conf/fty_tv.json \
@@ -506,16 +515,16 @@ python3 -m py_compile src/trimonline/app/mitm/*.py
 find src -name __pycache__ -type d -prune -exec rm -rf {} +
 
 # 3) 打包（产出 dist/爱迷茫-<版本>.fpk 与 .sha256）
-python3 tools/build_fpk.py 2.0.3
+python3 tools/build_fpk.py 2.0.6
 
 # 4) 校验
-cd dist && sha256sum -c 爱迷茫-2.0.3.fpk.sha256
+cd dist && sha256sum -c 爱迷茫-2.0.6.fpk.sha256
 ```
 
 只改 Python / 前端、不重打运行库时：
 
 ```bash
-python3 tools/build_fpk.py 2.0.3 --no-lib
+python3 tools/build_fpk.py 2.0.6 --no-lib
 ```
 
 运行库需要 **aiohttp** 及其依赖 + **quickjs**（其余全是标准库）。
