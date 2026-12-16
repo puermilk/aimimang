@@ -1338,7 +1338,7 @@ def title_score(a, b):
     return SequenceMatcher(None, na, nb).ratio()
 
 
-async def _resolve_title(rec):
+async def _resolve_title(rec, user=None):
     """按标题搜索所有采集站，收集全部高相似候选；
     同一集在多个站的地址合并为多线路（供换源使用）。"""
     title = rec.get("title") or ""
@@ -1346,7 +1346,7 @@ async def _resolve_title(rec):
         rec["resolved_at"] = int(time.time())
         return
     hits = []          # (score, site, cand)
-    mode, p_sites, f_sites, _js_limit = cms_plan()
+    mode, p_sites, f_sites, _js_limit = cms_plan(user)
     levels = [p_sites + f_sites] if mode == "parallel" else [p_sites, f_sites]
     sem = asyncio.Semaphore(4)
 
@@ -1452,7 +1452,7 @@ async def _resolve_title(rec):
         f"eps={len(main_eps)} 多线集={nlines} 源站={n_src + 1}")
 
 
-async def ensure_resolved(guid, max_age=86400):
+async def ensure_resolved(guid, max_age=86400, user=None):
     rec = registry.get(guid)
     if not rec or not isinstance(rec, dict):
         return
@@ -1476,7 +1476,7 @@ async def ensure_resolved(guid, max_age=86400):
         except Exception:
             pass
         return
-    task = asyncio.create_task(_resolve_title(rec))
+    task = asyncio.create_task(_resolve_title(rec, user))
     rec["_task"] = task
     try:
         await task
@@ -1700,10 +1700,6 @@ def fake_mdb_list():
         info = fake_mdb_info(c[0])
         if info:
             out.append(info)
-    if hgdj_config()[0]:
-        out.append(hgdj_lib_info())
-    if migu_live_enabled() and _MIGU_LIVE.get("guids"):
-        out.append(migu_live_lib_info())
     return out
 
 
@@ -3427,8 +3423,12 @@ def cms_plan(user=None):
     source_limit 按「主用在前、兜底在后」截断；0 表示不限。
     VIP 源（爱奇艺/咪咕）单独追加，不占用 source_limit 名额。"""
     mode, limit, js_limit = source_policy()
-    p = [s for s in CMS_PRIMARY if source_user_ok(s, user)]
-    f = [s for s in CMS_FALLBACK if source_user_ok(s, user)]
+    # user 为空表示系统/后台任务（启动预热、清单解析兜底）：不做源级过滤。
+    # 之前这里直接过滤会把启用源算成空集合，导致解析「无匹配」→ 点开 404。
+    p = [s for s in CMS_PRIMARY
+         if user is None or source_user_ok(s, user)]
+    f = [s for s in CMS_FALLBACK
+         if user is None or source_user_ok(s, user)]
     if limit > 0:
         p = p[:limit]
         f = f[:max(0, limit - len(p))]
@@ -4841,6 +4841,14 @@ async def _proxy_once(target, hdrs, referer, client_headers, writer,
             if resp.status >= 500 or resp.status == 429:
                 log("proxy fail", resp.status, target[:100])
                 raise _TransientUpstream(resp.status)
+            if resp.status in (401, 403) and referer:
+                # 部分 CDN 拒绝本地/内网 Referer（例如经本机服务转出的
+                # 分片），带 Referer 永远 403 → 播放器收到 502。
+                # 去掉 Referer 再试一次；需要 Referer 的站点不受影响。
+                log("proxy %s 去 Referer 重试:" % resp.status, target[:90])
+                return await proxy_media(target, "", client_headers, writer,
+                                         retries=0, wrote=wrote,
+                                         timeout=timeout, force_ct=force_ct)
             if resp.status >= 400:
                 log("proxy fail", resp.status, target[:100])
                 return False
@@ -5304,7 +5312,7 @@ async def serve_manifest(guid, ep_index, headers, writer, line=None):
                                            "Connection": "close"})
             writer.close()
         return
-    await ensure_resolved(guid)
+    await ensure_resolved(guid, user=request_user(headers))
     rec = registry.get(guid) or {}
     cands = play_candidates(rec, ep_index, line, guid,
                             request_user(headers))
@@ -6127,10 +6135,6 @@ async def handle_request(reader, writer, head, headers, body):
                     n = len(douban_cat_guids(ck))
                     if n:
                         d[LIB_GUIDS[ck]] = n
-                if hgdj_config()[0] and hgdj_series_guids():
-                    d[HGDJ_LIB_GUID] = len(hgdj_series_guids())
-                if migu_live_enabled() and _MIGU_LIVE.get("guids"):
-                    d[MIGU_LIVE_LIB_GUID] = len(_MIGU_LIVE["guids"])
                 log(f"mediadb/sum: {len(d)} 个库计数")
                 writer.write(json_response(j))
         except Exception:
@@ -6306,25 +6310,25 @@ async def handle_request(reader, writer, head, headers, body):
             if method == "DELETE":
                 writer.write(json_response({"msg": "", "code": 0, "data": None}))
             else:
-                await ensure_resolved(gg)
+                await ensure_resolved(gg, user=req_user)
                 writer.write(json_response(
                     {"msg": "", "code": 0, "data": build_item(gg, registry[gg])}))
             await writer.drain()
             return
         if path.startswith(("/v/api/v1/tv/", "/v/api/v1/movie/")):
-            await ensure_resolved(gg)
+            await ensure_resolved(gg, user=req_user)
             writer.write(json_response(
                 {"msg": "", "code": 0, "data": build_item(gg, registry[gg])}))
             await writer.drain()
             return
         if path.startswith("/v/api/v1/season/list/"):
-            await ensure_resolved(gg)
+            await ensure_resolved(gg, user=req_user)
             writer.write(json_response(
                 {"msg": "", "code": 0, "data": synth_seasons(gg, registry[gg])}))
             await writer.drain()
             return
         if path.startswith("/v/api/v1/episode/list/"):
-            await ensure_resolved(gg)
+            await ensure_resolved(gg, user=req_user)
             writer.write(json_response(
                 {"msg": "", "code": 0, "data": synth_episodes(gg, registry[gg])}))
             await writer.drain()
@@ -6338,7 +6342,7 @@ async def handle_request(reader, writer, head, headers, body):
             await writer.drain()
             return
         if path == "/v/api/v1/play/info":
-            await ensure_resolved(gg)
+            await ensure_resolved(gg, user=req_user)
             kick_props_probe(gg)
             _log_play_req(path, body)
             writer.write(json_response(synth_play_info(gg, registry[gg], req_user)))

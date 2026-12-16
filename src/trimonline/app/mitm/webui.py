@@ -675,7 +675,7 @@ details.more-card .code{margin-top:12px;}
     <div class="logo" aria-hidden="true">迷</div>
     <div>
       <h1>爱迷茫</h1>
-      <div class="sub">飞牛影视在线源插件 · <span class="pill">2.0.6</span> · <span class="mono" id="file">conf/sources.json</span></div>
+      <div class="sub">飞牛影视在线源插件 · <span class="pill">2.0.7</span> · <span class="mono" id="file">conf/sources.json</span></div>
     </div>
   </div>
   <button class="theme-btn" id="themeBtn" type="button" aria-label="切换主题">跟随系统</button>
@@ -701,14 +701,12 @@ details.more-card .code{margin-top:12px;}
     <div class="check-grid">
       <label><input type="checkbox" id="vipIqiyi"> 开启 AI</label>
       <label><input type="checkbox" id="vipMigu"> 开启 MI</label>
-      <label><input type="checkbox" id="vipMiguLive"> 看直播电视</label>
       <label><input type="checkbox" id="vipMgtv"> 开启 MANG</label>
     </div>
     <div class="row" style="margin-top:10px">
       <button class="ghost" id="btnVipSave" type="button">保存 VIP 开关</button>
       <span class="tag dim" id="vipState">未开启</span>
     </div>
-    <p class="hint" style="margin-top:8px">「看直播电视」仅在「开启 MI」时生效，提供 MI 电视直播频道。</p>
     <div class="sep">会员登录（扫码 / 手机验证码）</div>
     <p class="hint">点「扫码登录」用对应平台 App 扫码，或点「短信登录」输入手机号和平台发来的验证码。插件不保存账号密码；登录态只保存在本机 <span class="mono">conf/*_state.json</span>，不会上传、也不会打进安装包。登录后由定时器每 6 小时自动保活。</p>
     <div id="vipLoginBox"></div>
@@ -718,7 +716,7 @@ details.more-card .code{margin-top:12px;}
 
 <section class="card">
   <h2>Chromium 浏览器（MI / MANG）</h2>
-  <p class="hint">MI / MANG 的扫码、短信登录和取 m3u8 需要 Chromium。优先使用 NAS 自带的 <span class="mono">/usr/bin/chromium</span>；没有时可以点下面的按钮安装。AI 源和 MI 直播不依赖 Chromium。</p>
+  <p class="hint">MI / MANG 的扫码、短信登录和取 m3u8 需要 Chromium。优先使用 NAS 自带的 <span class="mono">/usr/bin/chromium</span>；没有时可以点下面的按钮安装。AI 源不依赖 Chromium。</p>
   <div id="chromiumBox" class="hint">检测中…</div>
 </section>
 
@@ -1095,7 +1093,7 @@ function refreshChromium(){
       return;
     }
     var h = '<div class="note"><b>未检测到 Chromium。</b> '
-      + 'AI 源、MI 直播仍可使用；MI / MANG 的登录和取流需要 Chromium。</div>';
+      + 'AI 源仍可使用；MI / MANG 的登录和取流需要 Chromium。</div>';
     h += '<div class="row"><button id="btnChromium">安装 Chromium（约 150MB）</button>'
       + '<span id="chromiumMsg" class="sub"></span></div>';
     if (d.log) h += '<pre style="max-height:180px;overflow:auto;margin-top:6px">' + esc(d.log) + '</pre>';
@@ -1148,7 +1146,6 @@ function renderVip(){
     var names = [];
     if (v.iqiyi) names.push("AI");
     if (v.migu) names.push("MI");
-    if (v.migu && v.migu_live) names.push("MI 直播");
     if (v.mgtv) names.push("MANG");
     st.className = "tag " + (v.unlocked && names.length ? "ok" : "dim");
     st.textContent = names.length ? ("当前：" + names.join(" / ")) : "当前：未启用任何 VIP 源";
@@ -1642,7 +1639,7 @@ document.getElementById("btnVipSave").onclick = function(){
   api("api/vip", {
     iqiyi: document.getElementById("vipIqiyi").checked,
     migu: document.getElementById("vipMigu").checked,
-    migu_live: document.getElementById("vipMiguLive").checked,
+    migu_live: !!((document.getElementById("vipMiguLive")||{}).checked),
     mgtv: document.getElementById("vipMgtv").checked
   }).then(function(d){
     applyVip(d);
